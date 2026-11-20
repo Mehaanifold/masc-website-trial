@@ -1,0 +1,399 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+
+const navs: {
+  name: string;
+  path: string;
+}[] = [
+  { name: "Home", path: "/" },
+  { name: "Events", path: "/events" },
+  { name: "Blogs", path: "/blogs" },
+  { name: "Register", path: "/register" },
+];
+
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { IoMdAdd } from "react-icons/io";
+import { useRouter } from "next/navigation";
+
+import { useUserStore } from "@/store/user";
+import { EventType } from "@/app/events/create/page";
+import axiosInstance from "@/services/axios";
+import { useCoverStore } from "@/store/cover";
+import { useThemeStore } from "@/store/theme";
+
+const Navbar = () => {
+  const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const router = useRouter();
+  const pathname = usePathname();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const { isAuth } = useUserStore();
+  const { theme, toggleTheme, setTheme } = useThemeStore();
+  const isLight = theme === "light";
+
+  const [event, setEvent] = useState<EventType | null>(null);
+  const { hovered, setHovered } = useCoverStore();
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [open]);
+
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    const saved = localStorage.getItem("masc-theme") as "dark" | "light" | null;
+    if (saved && (saved === "dark" || saved === "light")) {
+      setTheme(saved);
+    }
+  }, [setTheme]);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 80);
+    };
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  useEffect(() => {
+    const fetchUpcomingEvent = async () => {
+      try {
+        const { data } = await axiosInstance.get("/events/latest", { withCredentials: true });
+        setEvent(data.event);
+      } catch (err) {
+        // Silently handle
+      }
+    };
+
+    fetchUpcomingEvent();
+  }, []);
+
+  const handleNav = async (nav: string) => {
+    setOpen(false);
+
+    if (nav === "teams" || nav === "team" || nav === "#team") {
+      if (pathname === "/") {
+        const el = document.getElementById("team");
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth" });
+          return;
+        }
+      }
+      return router.push("/#team");
+    }
+
+    if (nav === "about" || nav === "#about") {
+      if (pathname === "/") {
+        const el = document.getElementById("about");
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth" });
+          return;
+        }
+      }
+      return router.push("/#about");
+    }
+
+    if (nav == "/login" && pathname != "/login") {
+      return router.push(`/login?redirect=${pathname}`);
+    }
+
+    router.push(nav);
+  };
+
+  return (
+    <>
+      <nav
+        className={`fixed select-none top-0 left-0 z-30 flex w-screen items-center justify-between transition-all duration-300 px-6 md:px-12 py-3 ${
+          isLight
+            ? scrolled
+              ? "bg-white/95 backdrop-blur-md shadow-sm border-b border-black/10 text-neutral-900"
+              : "bg-white/80 backdrop-blur-md border-b border-black/5 md:bg-transparent md:border-transparent text-neutral-900"
+            : scrolled
+            ? "bg-[#030612]/95 backdrop-blur-md shadow-lg border-b border-white/10 text-white"
+            : "bg-[#020512]/80 backdrop-blur-md border-b border-white/5 md:bg-transparent md:border-transparent text-white"
+        }`}
+      >
+        {/* Left: Brand */}
+        <div className="flex items-center shrink-0">
+          <span
+            onClick={() => router.push("/")}
+            className={`cursor-target font-display text-2xl font-bold tracking-tight cursor-pointer transition-colors ${
+              isLight ? "text-neutral-900 hover:text-[var(--accent-hover)]" : "text-white hover:text-[var(--accent-hover)]"
+            }`}
+          >
+            MASC
+          </span>
+        </div>
+
+        {/* Center: Shifted in Center Navbar Buttons */}
+        <div
+          id="masc-nav-center"
+          className="hidden md:flex absolute left-1/2 -translate-x-1/2 items-center pointer-events-auto"
+        >
+          <div
+            className={`relative flex items-center gap-1 sm:gap-1.5 px-3 py-1.5 rounded-full border transition-all duration-300 ${
+              isLight
+                ? "bg-white/85 border-black/10 shadow-[0_2px_12px_rgba(0,0,0,0.06)] backdrop-blur-md"
+                : "bg-[#040816]/80 border-white/15 shadow-[0_4px_24px_rgba(0,0,0,0.5),0_0_20px_rgba(88,166,255,0.18)] backdrop-blur-md"
+            }`}
+          >
+            {/* Subtle celestial beam illumination halo on center buttons */}
+            <div
+              className="absolute inset-0 rounded-full pointer-events-none opacity-40 blur-sm"
+              style={{
+                background: isLight
+                  ? "radial-gradient(ellipse at center, rgba(198,40,40,0.15), transparent 70%)"
+                  : "radial-gradient(ellipse at center, rgba(88,166,255,0.25), transparent 70%)",
+              }}
+            />
+
+            {navs.map((nav) => {
+              const isActive = pathname === nav.path;
+              return (
+                <span
+                  onClick={() => handleNav(nav.path)}
+                  key={nav.name}
+                  className={`relative flex flex-row justify-center items-center cursor-target group px-3 py-1 rounded-full transition-all duration-200 ${
+                    isActive
+                      ? isLight
+                        ? "bg-black/5"
+                        : "bg-white/10"
+                      : "hover:bg-black/5 dark:hover:bg-white/5"
+                  }`}
+                >
+                  <div
+                    className={`size-1.5 rounded-full mr-1.5 transition-all duration-200 ${
+                      isActive
+                        ? "bg-[var(--accent)] scale-125"
+                        : isLight
+                        ? "bg-neutral-300 group-hover:bg-[var(--accent)]"
+                        : "bg-neutral-600 group-hover:bg-[var(--accent)]"
+                    }`}
+                  />
+                  <span
+                    className={`text-xs lowercase font-display transition-colors duration-200 ${
+                      isActive
+                        ? "text-[var(--accent-text)] font-bold"
+                        : isLight
+                        ? "text-neutral-700 group-hover:text-black font-medium"
+                        : "text-neutral-300 group-hover:text-white"
+                    }`}
+                  >
+                    {nav.name}
+                  </span>
+                </span>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Right: Actions */}
+        <div className="hidden md:flex flex-row flex-nowrap gap-3 lg:gap-4 items-center shrink-0">
+          <span
+            className="flex flex-row justify-center items-center group cursor-target px-2 py-1"
+            onClick={() => handleNav(isAuth ? "/profile" : "/login")}
+          >
+            <div
+              className={`size-1.5 transition-colors duration-200 mr-1.5 ${
+                isLight ? "bg-neutral-300 group-hover:bg-[var(--accent)]" : "bg-neutral-600 group-hover:bg-[var(--accent)]"
+              }`}
+            />
+            <span
+              className={`text-xs lowercase font-display transition-colors duration-200 ${
+                isLight ? "text-neutral-700 group-hover:text-black font-medium" : "text-neutral-300 group-hover:text-white"
+              }`}
+            >
+              {isAuth ? "profile" : "login"}
+            </span>
+          </span>
+
+          {/* Theme Toggle Button */}
+          <button
+            onClick={toggleTheme}
+            title="Toggle Light / Dark Mode"
+            className={`cursor-target flex items-center gap-1 px-3 py-1 text-[11px] font-display transition-all duration-200 rounded-sm ${
+              isLight
+                ? "border border-black/25 bg-black/5 text-neutral-900 hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                : "border border-white/20 bg-white/5 text-neutral-300 hover:border-[var(--accent-hover)] hover:text-white hover:shadow-[var(--btn-glow)]"
+            }`}
+          >
+            <span>{isLight ? "☾ DARK" : "☼ LIGHT"}</span>
+          </button>
+        </div>
+
+      {/* MOBILE HAMBURGER BUTTON */}
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        onTouchEnd={(e) => {
+          e.preventDefault();
+          setOpen((prev) => !prev);
+        }}
+        className="md:hidden flex flex-col justify-center items-end gap-1.5 size-11 p-2.5 rounded-sm cursor-pointer touch-manipulation focus:outline-none"
+        aria-label="Toggle navigation menu"
+        aria-expanded={open}
+      >
+        <span className={`w-6 h-[2px] rounded-full pointer-events-none transition-all duration-200 ${isLight ? "bg-black" : "bg-white"}`} />
+        <span className={`w-4.5 h-[2px] rounded-full pointer-events-none transition-all duration-200 ${isLight ? "bg-black" : "bg-white"}`} />
+        <span className={`w-3 h-[2px] rounded-full pointer-events-none transition-all duration-200 ${isLight ? "bg-black" : "bg-white"}`} />
+      </button>
+    </nav>
+
+    {/* MOBILE DRAWER (Mounted via Portal directly on document.body for zero stacking context / overflow traps) */}
+    {mounted &&
+      createPortal(
+        <div
+          className={`fixed md:hidden inset-0 w-full h-[100dvh] z-[9999] flex flex-col p-6 overflow-y-auto transition-transform duration-300 ease-in-out ${
+            open ? "translate-x-0 pointer-events-auto" : "translate-x-full pointer-events-none"
+          } ${
+            isLight ? "bg-white text-neutral-900" : "bg-[#050814] text-white"
+          }`}
+          style={{
+            boxShadow: open ? "-8px 0 32px rgba(0,0,0,0.6)" : "none",
+          }}
+        >
+          {/* HEADER WITH LOGO & CLOSE BUTTON */}
+          <div className="flex items-center justify-between pb-4 border-b border-black/10 dark:border-white/10">
+            <span
+              onClick={() => handleNav("/")}
+              className="font-display text-2xl font-bold tracking-tight cursor-pointer"
+            >
+              MASC
+            </span>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              onTouchEnd={(e) => {
+                e.preventDefault();
+                setOpen(false);
+              }}
+              className="size-11 flex items-center justify-center p-2 rounded-sm cursor-pointer touch-manipulation hover:bg-black/5 dark:hover:bg-white/10 active:scale-95 transition-all"
+              aria-label="Close menu"
+            >
+              <IoMdAdd className={`${isLight ? "text-black" : "text-white"} rotate-45`} size={32} />
+            </button>
+          </div>
+
+          {/* LINKS */}
+          <div className="flex flex-col gap-5 mt-5 flex-1">
+            {navs.map((nav) => (
+              <span
+                key={`${nav.name} mobile`}
+                onClick={() => handleNav(nav.path)}
+                className={`text-2xl font-display font-semibold tracking-tight capitalize cursor-pointer transition hover:translate-x-1 border-b pb-3 ${
+                  isLight
+                    ? "border-black/10 text-neutral-800 hover:text-[var(--accent)]"
+                    : "border-white/10 text-neutral-200 hover:text-[var(--accent-hover)]"
+                }`}
+              >
+                {nav.name}
+              </span>
+            ))}
+
+            {/* In-page quick jumps */}
+            <span
+              onClick={() => handleNav("#about")}
+              className={`text-2xl font-display font-semibold tracking-tight capitalize cursor-pointer transition hover:translate-x-1 border-b pb-3 ${
+                isLight
+                  ? "border-black/10 text-neutral-800 hover:text-[var(--accent)]"
+                  : "border-white/10 text-neutral-200 hover:text-[var(--accent-hover)]"
+              }`}
+            >
+              About / Explore
+            </span>
+
+            <span
+              onClick={() => handleNav("#team")}
+              className={`text-2xl font-display font-semibold tracking-tight capitalize cursor-pointer transition hover:translate-x-1 border-b pb-3 ${
+                isLight
+                  ? "border-black/10 text-neutral-800 hover:text-[var(--accent)]"
+                  : "border-white/10 text-neutral-200 hover:text-[var(--accent-hover)]"
+              }`}
+            >
+              Our Team
+            </span>
+
+            <span
+              className={`text-2xl font-display font-semibold tracking-tight cursor-pointer transition hover:translate-x-1 border-b pb-3 ${
+                isLight
+                  ? "border-black/10 text-neutral-800 hover:text-[var(--accent)]"
+                  : "border-white/10 text-neutral-200 hover:text-[var(--accent-hover)]"
+              }`}
+              onClick={() => handleNav(isAuth ? "/profile" : "/login")}
+            >
+              {isAuth ? "Profile" : "Login"}
+            </span>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className={`self-start mt-2 px-3.5 py-2 text-xs font-display border rounded-sm transition-all duration-200 cursor-pointer touch-manipulation ${
+                isLight
+                  ? "border-black/30 bg-black/5 text-neutral-900 hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                  : "border-white/20 bg-white/5 text-neutral-200 hover:border-[var(--accent-hover)] hover:text-white hover:shadow-[var(--btn-glow)]"
+              }`}
+            >
+              {isLight ? "☾ Switch to Dark Mode" : "☼ Switch to Light Mode"}
+            </button>
+
+            {/* BOTTOM NOTIFICATION */}
+            {event && (
+              <div
+                onClick={() => {
+                  setOpen(false);
+                  router.push(`/events/${event.slug}`);
+                }}
+                className={`cursor-pointer flex flex-row gap-x-3 justify-start items-center border rounded-md p-3 mt-auto ${
+                  isLight
+                    ? "border-black/20 bg-neutral-100"
+                    : "border-white/15 bg-black/60"
+                }`}
+              >
+                <div
+                  className={`h-14 w-14 shrink-0 overflow-hidden rounded ${
+                    isLight ? "bg-neutral-200 border border-black/20" : "bg-neutral-900 border border-white/10"
+                  }`}
+                >
+                  <img src={event.banner} className="h-full w-full object-cover" alt={event.title} />
+                </div>
+                <div className="flex flex-col justify-center overflow-hidden">
+                  <span
+                    className="text-[10px] uppercase tracking-widest font-display font-bold"
+                    style={{ color: "var(--accent-text)" }}
+                  >
+                    Upcoming
+                  </span>
+                  <span className={`text-xs font-medium font-display truncate ${isLight ? "text-neutral-900" : "text-white"}`}>
+                    {event.title}
+                  </span>
+                  <span className={`text-[10px] font-mono mt-0.5 ${isLight ? "text-neutral-600" : "text-neutral-400"}`}>
+                    {event.date}
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>,
+        document.body
+      )}
+  </>
+);
+};
+
+export default Navbar;

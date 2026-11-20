@@ -1,0 +1,53 @@
+# ==============================================================================
+# MASC WEBSITE - SERVER .GITIGNORE
+# ==============================================================================
+
+# Dependencies (bun / npm)
+node_modules/
+
+# Environment & Secrets (CRITICAL - NEVER COMMIT)
+.env
+.env.*
+!.env.example
+!.env.sample
+*.env
+*.pem
+*.key
+*.cert
+*.crt
+serviceAccountKey*.json
+credentials.json
+
+# Build & compiled outputs
+dist/
+out/
+build/
+*.tgz
+*.tsbuildinfo
+
+# Logs & debugging
+logs/
+*.log
+report.[0-9]*
+
+# Testing & coverage
+coverage/
+*.lcov
+.nyc_output/
+
+# Caches & temporary files
+.cache/
+.eslintcache
+tmp/
+temp/
+*.tmp
+
+# OS & IDE artifacts
+.DS_Store
+Thumbs.db
+[Dd]esktop.ini
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
