@@ -16,13 +16,7 @@ const AuthProvider = ({ children }: { children: ReactNode }) => {
   const checkAuth = async () => {
     try {
       if (typeof window !== "undefined") {
-        const sample = localStorage.getItem("masc-sample-user");
-        if (sample) {
-          const user = JSON.parse(sample);
-          setAuth(true);
-          setUser(user);
-          return;
-        }
+        localStorage.removeItem("masc-sample-user");
       }
 
       const { data } = await axiosInstance.get("/auth/check", { withCredentials: true });

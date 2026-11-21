@@ -43,48 +43,12 @@ const LoginPage = () => {
     }),
   };
 
-  const loginAsSampleAdmin = () => {
-    const sampleAdmin = {
-      _id: "sample-admin-id-001",
-      moodleID: "99999999",
-      name: "MASC Lead Admin",
-      role: "ADMIN",
-      department: "COMP",
-      division: "A",
-      year: "TE",
-      registeredEvents: [],
-      likedBlogs: [],
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-
-    Cookie.set("jwt", "sample-admin-demo-jwt-token");
-    if (typeof window !== "undefined") {
-      localStorage.setItem("masc-sample-user", JSON.stringify(sampleAdmin));
-    }
-    setUser(sampleAdmin as any);
-    setAuth(true);
-    toasty("Logged in as Sample Admin (ADMIN role)");
-    if (redirectTo) {
-      return redirectTo === "/" || redirectTo === "/login" ? router.push("/profile") : router.push(redirectTo);
-    }
-    router.push("/profile");
-  };
-
   const handleLogin = async () => {
     try {
       setLoading(true);
       const { moodleID, password } = loginData;
 
       if (!moodleID || !password) return toasty("an incomplete form cant be submitted");
-
-      // Check for sample admin credentials
-      if (
-        (moodleID.trim() === "99999999" || moodleID.trim().toLowerCase() === "admin") &&
-        password === "admin123"
-      ) {
-        return loginAsSampleAdmin();
-      }
 
       const { data } = await axiosInstance.post("/auth/login", loginData, { withCredentials: true });
 
@@ -198,27 +162,6 @@ const LoginPage = () => {
           >
             {loading ? "Logging In..." : "Login →"}
           </motion.button>
-        </motion.div>
-
-        {/* Sample Admin Quick Access */}
-        <motion.div custom={3} variants={fieldVariants} initial="hidden" animate="visible" className="pt-2">
-          <div className="p-3.5 rounded-sm border border-dashed border-black/20 dark:border-white/20 bg-black/5 dark:bg-white/5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-            <div className="flex flex-col">
-              <span className="text-xs font-mono uppercase font-bold text-neutral-900 dark:text-white">
-                Sample Admin Account
-              </span>
-              <span className="text-[11px] font-mono text-neutral-500 dark:text-neutral-400">
-                Moodle ID: <code className="text-[var(--accent)] font-bold">admin</code> | Pass: <code className="text-[var(--accent)] font-bold">admin123</code>
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={loginAsSampleAdmin}
-              className="cursor-target px-3.5 py-1.5 text-xs font-display uppercase tracking-wider bg-[var(--accent,#E5383B)] text-white hover:opacity-90 transition-opacity rounded-sm shrink-0 shadow-sm"
-            >
-              Quick Login as Admin →
-            </button>
-          </div>
         </motion.div>
       </motion.div>
     </section>
