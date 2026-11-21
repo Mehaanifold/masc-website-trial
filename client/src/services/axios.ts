@@ -4,6 +4,7 @@ import Cookies from "js-cookie";
 
 const axiosInstance = axios.create({
   baseURL: process.env.NEXT_PUBLIC_BACKENDURL || "http://localhost:8080",
+  withCredentials: true,
 });
 
 axiosInstance.interceptors.request.use((config) => {
