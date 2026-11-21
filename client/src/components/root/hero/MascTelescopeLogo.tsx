@@ -5,6 +5,7 @@ import { motion, useMotionValue, useSpring } from "motion/react";
 import { useCoverStore } from "@/store/cover";
 import { useThemeStore } from "@/store/theme";
 import { setTelescopeAngleDeg } from "@/store/telescope";
+import { MascBirthdayEasterEgg } from "./MascBirthdayEasterEgg";
 
 export const MascTelescopeLogo = () => {
   const { setHovered } = useCoverStore();
@@ -162,7 +163,10 @@ export const MascTelescopeLogo = () => {
         </motion.span>
 
         {/* Letter A: Astronomical Telescope with firmly grounded tripod & smoothly pivoting optical tube */}
-        <div className="cursor-target relative flex items-center justify-center h-[clamp(4.8rem,14vw,9.5rem)] w-[clamp(4.2rem,12vw,8.5rem)] -translate-y-2 sm:-translate-y-3 md:-translate-y-4 cursor-pointer group shrink-0">
+        <div
+          id="masc-telescope-clickable"
+          className="cursor-target relative flex items-center justify-center h-[clamp(4.8rem,14vw,9.5rem)] w-[clamp(4.2rem,12vw,8.5rem)] -translate-y-2 sm:-translate-y-3 md:-translate-y-4 cursor-pointer group shrink-0"
+        >
           <div
             className={`relative z-10 w-full h-full flex items-center justify-center transition-all duration-300 ${isLight
               ? "drop-shadow-[0_2px_8px_rgba(0,0,0,0.2)]"
@@ -279,6 +283,9 @@ export const MascTelescopeLogo = () => {
           Department of Humanities & Applied Sciences · APSIT
         </p>
       </div>
+
+      {/* 1st Birthday Easter Egg */}
+      <MascBirthdayEasterEgg isLight={isLight} angleMotion={angleMotion} />
 
       {/* Clean, Directional Action Buttons with Hover Red Glow in Dark Mode / Flat Red in Light Mode */}
       <div className="mt-4 sm:mt-6 flex flex-wrap items-center justify-center gap-3 sm:gap-3.5 w-full">

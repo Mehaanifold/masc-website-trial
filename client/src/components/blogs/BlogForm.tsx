@@ -134,8 +134,8 @@ export default function BlogForm({ mode, initialData, blogId }: BlogFormProps) {
       const response =
         mode === "create"
           ? await axiosInstance.post("/blogs", blogContent, {
-              withCredentials: true,
-            })
+            withCredentials: true,
+          })
           : await axiosInstance.patch(`/blogs/${blogId}`, blogContent, { withCredentials: true });
 
       router.push(`/blogs/${response.data.blog.slug}`);

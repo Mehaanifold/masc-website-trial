@@ -58,10 +58,10 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
 
   const formattedDate = blog.createdAt
     ? new Date(blog.createdAt).toLocaleDateString("en-GB", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      })
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    })
     : "Recent Article";
 
   // Auto copy link helper with safe fallback & permission handling
@@ -152,7 +152,7 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
           if (typeof document !== "undefined" && document.fonts) {
             try {
               await document.fonts.ready;
-            } catch {}
+            } catch { }
           }
           const dataUrl = await toPng(previewCardRef.current, {
             pixelRatio: 2.5,
@@ -212,7 +212,7 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
 
       {/* Modal Container: streamlined for mobile & expansive on desktop */}
       <div className="relative z-10 w-full max-w-4xl max-h-[96vh] sm:max-h-[92vh] flex flex-col lg:flex-row bg-[#080d1a] border border-white/15 rounded-xl shadow-2xl overflow-hidden text-white">
-        
+
         {/* MOBILE TOP BAR (Hidden on desktop) */}
         <div className="flex lg:hidden items-center justify-between px-3.5 py-2.5 border-b border-white/10 shrink-0 bg-[#080d1a]">
           <div className="flex items-center gap-2 min-w-0">
@@ -237,11 +237,10 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
               <button
                 type="button"
                 onClick={() => setFormat("story")}
-                className={`px-2 py-1 rounded text-[10px] font-display uppercase tracking-wider flex items-center gap-1 transition-all ${
-                  format === "story"
-                    ? "bg-white/20 text-white font-bold"
-                    : "text-neutral-400 hover:text-white"
-                }`}
+                className={`px-2 py-1 rounded text-[10px] font-display uppercase tracking-wider flex items-center gap-1 transition-all ${format === "story"
+                  ? "bg-white/20 text-white font-bold"
+                  : "text-neutral-400 hover:text-white"
+                  }`}
               >
                 <Smartphone size={11} />
                 <span>9:16</span>
@@ -249,11 +248,10 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
               <button
                 type="button"
                 onClick={() => setFormat("square")}
-                className={`px-2 py-1 rounded text-[10px] font-display uppercase tracking-wider flex items-center gap-1 transition-all ${
-                  format === "square"
-                    ? "bg-white/20 text-white font-bold"
-                    : "text-neutral-400 hover:text-white"
-                }`}
+                className={`px-2 py-1 rounded text-[10px] font-display uppercase tracking-wider flex items-center gap-1 transition-all ${format === "square"
+                  ? "bg-white/20 text-white font-bold"
+                  : "text-neutral-400 hover:text-white"
+                  }`}
               >
                 <Square size={11} />
                 <span>1:1</span>
@@ -272,7 +270,7 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
 
         {/* LEFT / CENTER COLUMN: Authentic Editorial Card Preview */}
         <div className="flex-1 min-h-0 p-3 sm:p-6 flex flex-col items-center justify-center bg-[#020510] overflow-hidden border-b lg:border-b-0 lg:border-r border-white/10 relative">
-          
+
           {/* Desktop Subtitle Info */}
           <div className="hidden lg:flex text-[11px] font-mono uppercase tracking-widest text-neutral-400 mb-3 items-center gap-2">
             <span>Direct Social Story Card</span>
@@ -290,11 +288,10 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
             ref={previewCardRef}
             onClick={() => window.open(blogUrl, "_blank")}
             title="Tap to preview blog link"
-            className={`relative select-none cursor-pointer transition-all duration-300 flex flex-col justify-between overflow-hidden ${
-              format === "story"
-                ? "h-full max-h-[50vh] sm:max-h-[56vh] lg:max-h-none lg:w-[330px] aspect-[9/16] w-auto p-3.5 sm:p-5 rounded-md"
-                : "h-full max-h-[42vh] sm:max-h-[50vh] lg:max-h-none lg:w-[330px] aspect-square w-auto p-3.5 sm:p-5 rounded-md"
-            }`}
+            className={`relative select-none cursor-pointer transition-all duration-300 flex flex-col justify-between overflow-hidden ${format === "story"
+              ? "h-full max-h-[50vh] sm:max-h-[56vh] lg:max-h-none lg:w-[330px] aspect-[9/16] w-auto p-3.5 sm:p-5 rounded-md"
+              : "h-full max-h-[42vh] sm:max-h-[50vh] lg:max-h-none lg:w-[330px] aspect-square w-auto p-3.5 sm:p-5 rounded-md"
+              }`}
             style={{
               backgroundColor: isGold ? "#0b0904" : "#040714",
               border: isGold
@@ -411,11 +408,10 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
 
               {/* Headline */}
               <h2
-                className={`font-display font-bold tracking-tight leading-[1.2] line-clamp-2 sm:line-clamp-3 ${
-                  format === "story"
-                    ? "text-[12px] sm:text-base lg:text-lg"
-                    : "text-[11px] sm:text-sm lg:text-base"
-                }`}
+                className={`font-display font-bold tracking-tight leading-[1.2] line-clamp-2 sm:line-clamp-3 ${format === "story"
+                  ? "text-[12px] sm:text-base lg:text-lg"
+                  : "text-[11px] sm:text-sm lg:text-base"
+                  }`}
                 style={{
                   color: isGold ? "#FFF6DF" : "#FFFFFF",
                 }}
@@ -426,13 +422,12 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
               {/* Description Synopsis */}
               {blog.description && (
                 <p
-                  className={`font-body text-[9.5px] sm:text-[11px] leading-relaxed text-neutral-300/90 ${
-                    format === "story"
-                      ? blog.bannerUrl
-                        ? "line-clamp-2 sm:line-clamp-3"
-                        : "line-clamp-3 sm:line-clamp-4"
-                      : "line-clamp-2"
-                  }`}
+                  className={`font-body text-[9.5px] sm:text-[11px] leading-relaxed text-neutral-300/90 ${format === "story"
+                    ? blog.bannerUrl
+                      ? "line-clamp-2 sm:line-clamp-3"
+                      : "line-clamp-3 sm:line-clamp-4"
+                    : "line-clamp-2"
+                    }`}
                 >
                   {blog.description}
                 </p>
@@ -557,11 +552,10 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setFormat("story")}
-                  className={`cursor-target p-2 rounded-sm border text-xs font-display uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all ${
-                    format === "story"
-                      ? "border-white bg-white/10 text-white"
-                      : "border-white/10 text-neutral-400 hover:text-white"
-                  }`}
+                  className={`cursor-target p-2 rounded-sm border text-xs font-display uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all ${format === "story"
+                    ? "border-white bg-white/10 text-white"
+                    : "border-white/10 text-neutral-400 hover:text-white"
+                    }`}
                 >
                   <Smartphone size={14} />
                   <span>Story (9:16)</span>
@@ -570,11 +564,10 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setFormat("square")}
-                  className={`cursor-target p-2 rounded-sm border text-xs font-display uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all ${
-                    format === "square"
-                      ? "border-white bg-white/10 text-white"
-                      : "border-white/10 text-neutral-400 hover:text-white"
-                  }`}
+                  className={`cursor-target p-2 rounded-sm border text-xs font-display uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all ${format === "square"
+                    ? "border-white bg-white/10 text-white"
+                    : "border-white/10 text-neutral-400 hover:text-white"
+                    }`}
                 >
                   <Square size={14} />
                   <span>Square (1:1)</span>
