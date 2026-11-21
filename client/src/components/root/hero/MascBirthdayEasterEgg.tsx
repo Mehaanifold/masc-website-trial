@@ -2,7 +2,7 @@
 
 import React, { Component, useEffect, useRef, useState, type ErrorInfo, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import type { MotionValue } from "motion/react";
+import { motion, type MotionValue } from "motion/react";
 import { useThemeStore } from "@/store/theme";
 
 // Celebration active date range: 1st anniversary window
@@ -22,7 +22,7 @@ interface BurstParticle {
   char: string;
   isRed: boolean;
   left: number;
-  bottom: number;
+  top: number;
   driftX: number;
   driftY: number;
   delay: number;
@@ -118,8 +118,8 @@ const MascBirthdayEasterEggInner: React.FC<MascBirthdayEasterEggProps> = ({
 
     setActive(true);
 
-    // Also trigger symbol burst on telescope click if not already played
-    triggerSymbolBurst();
+    // Also trigger symbol burst on telescope click (forced so user sees it right away)
+    triggerSymbolBurst(true);
 
     // After 4 seconds, ease back to normal and fade out
     if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
@@ -187,20 +187,21 @@ const MascBirthdayEasterEggInner: React.FC<MascBirthdayEasterEggProps> = ({
       const newParticles: BurstParticle[] = symbols.map((char, i) => {
         const isRed = i === 5 || i === 15;
         // Spread evenly across the screen width (8% to 92%)
-        const left = Math.round(8 + (i * 3.4 + (Math.random() * 3 - 1.5)));
-        const bottom = Math.round(15 + Math.random() * 25);
+        const left = Math.round(8 + (i * 3.4 + (Math.random() * 2 - 1)));
+        // Spawn centered in view around the hero (35% to 65% from top)
+        const top = Math.round(35 + Math.random() * 30);
         const driftX = Math.round((Math.random() - 0.5) * 80);
         const driftY = -Math.round(140 + Math.random() * 120);
-        const delay = Math.round(Math.random() * 300);
-        const size = char === "1" ? "text-base sm:text-lg" : "text-lg sm:text-xl";
-        const opacity = Math.round((0.75 + Math.random() * 0.25) * 100) / 100;
+        const delay = Math.round(Math.random() * 250);
+        const size = char === "1" ? "text-base sm:text-lg" : "text-lg sm:text-2xl";
+        const opacity = Math.round((0.85 + Math.random() * 0.15) * 100) / 100;
 
         return {
           id: Date.now() + i,
           char,
           isRed,
           left,
-          bottom,
+          top,
           driftX,
           driftY,
           delay,
@@ -210,6 +211,7 @@ const MascBirthdayEasterEggInner: React.FC<MascBirthdayEasterEggProps> = ({
       });
 
       setBurstParticles(newParticles);
+      console.log("🔭 [MASC] 1st Birthday symbol burst triggered!");
 
       // Remove particles from DOM when finished (~2.6s)
       if (burstTimerRef.current) clearTimeout(burstTimerRef.current);
@@ -292,47 +294,35 @@ const MascBirthdayEasterEggInner: React.FC<MascBirthdayEasterEggProps> = ({
         </p>
       </div>
 
-      {/* 4. Birthday Symbol Burst (drifts upward and fades out on switch to dark mode) */}
+      {/* 4. Birthday Symbol Burst (drifts upward and fades out on switch to dark mode / telescope click) */}
       {burstParticles.length > 0 &&
         typeof document !== "undefined" &&
         createPortal(
           <div
-            className="fixed inset-0 pointer-events-none z-[9999] overflow-hidden select-none"
+            className="fixed inset-0 pointer-events-none z-[99999] overflow-hidden select-none"
             aria-hidden="true"
           >
-            <style>{`
-              @keyframes mascBurstFly {
-                0% {
-                  opacity: var(--p-op);
-                  transform: translate3d(0, 0, 0);
-                }
-                100% {
-                  opacity: 0;
-                  transform: translate3d(var(--p-dx), var(--p-dy), 0);
-                }
-              }
-            `}</style>
             {burstParticles.map((p) => (
-              <span
+              <motion.span
                 key={p.id}
+                initial={{ opacity: p.opacity, x: 0, y: 0 }}
+                animate={{ opacity: 0, x: p.driftX, y: p.driftY }}
+                transition={{
+                  duration: 2.4,
+                  delay: p.delay / 1000,
+                  ease: [0.16, 1, 0.3, 1],
+                }}
                 className={`fixed font-mono font-bold ${p.size} ${
-                  p.isRed ? "text-[var(--accent,#E5383B)]" : "text-neutral-100 dark:text-neutral-200"
-                }`}
-                style={
-                  {
-                    left: `${p.left}%`,
-                    bottom: `${p.bottom}%`,
-                    "--p-op": p.opacity,
-                    "--p-dx": `${p.driftX}px`,
-                    "--p-dy": `${p.driftY}px`,
-                    animation: "mascBurstFly 2400ms cubic-bezier(0.16, 1, 0.3, 1) forwards",
-                    animationDelay: `${p.delay}ms`,
-                    willChange: "transform, opacity",
-                  } as React.CSSProperties
-                }
+                  p.isRed ? "text-[var(--accent,#E5383B)]" : "text-white"
+                } drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]`}
+                style={{
+                  left: `${p.left}%`,
+                  top: `${p.top}%`,
+                  willChange: "transform, opacity",
+                }}
               >
                 {p.char}
-              </span>
+              </motion.span>
             ))}
           </div>,
           document.body
