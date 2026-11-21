@@ -51,6 +51,22 @@ The project is split into two independent applications:
    * Fixed event card button layout to prevent truncation on `aspect-[3/4]` containers.
    * Safely handled `error.response?.data?.message` calls to prevent Next.js dev error overlays.
 
+### 7. 1st Birthday Easter Egg Suite (MASC Turns 1)
+* **Commemorative Floating Watermark**: Added a third faint floating formula (`Δt = 1 yr`) into the hero background, matching the style and opacity of `e^(iπ) + 1 = 0` and `ΔG = ΔH − TΔS` with responsive spacing to prevent mobile collision.
+* **Interactive Telescope Elevation & Stars**: Clicking or tapping the telescope in the hero logo smoothly pivots it upward (~14°, 600ms ease), fades in faint celestial starlight around the aperture, and reveals the commemorative subtitle: *"First orbit complete · One year of curiosity."* (auto-resets after 4 seconds; debounces rapid repeated clicks).
+* **Console Welcome Message**: Logs a clean ASCII art telescope and `"MASC turns 1 · First orbit complete."` once to the browser DevTools console upon initial load.
+* **Math Symbol Burst**: Toggling into Dark Mode or clicking the telescope releases an upward-drifting burst of 25 mathematical symbols (`π`, `Σ`, `∫`, `√`, `Δ`, `1`, `∞`) with red used sparingly, powered by hardware-accelerated `motion/react` with zero layout shift. Respects `prefers-reduced-motion` and is bounded by an active date window (`BIRTHDAY_WINDOW`).
+* **Fault Isolation**: Encapsulated in [`MascBirthdayEasterEgg.tsx`](./client/src/components/root/hero/MascBirthdayEasterEgg.tsx) with a React Error Boundary ensuring the hero never crashes if an animation throws.
+
+### 8. Authentication & Session Hardening
+* **Production-Grade Real Authentication**: Completely removed mock sample-admin shortcuts and fake tokens. All client sessions now authenticate through the Express/MongoDB backend (`POST /auth/login`).
+* **Dual Header & Cookie Token Resolution**: Server `checkAuth` middleware accepts JWT tokens from either the `Authorization: Bearer <token>` header or `req.cookies.jwt`, supporting cross-origin `withCredentials: true` requests between `http://localhost:3000` and `http://localhost:8080`.
+* **Safe Clipboard Handling**: Browser-level `NotAllowedError` exceptions in Chromium are gracefully caught with standard textarea fallbacks.
+* **Default Seed Accounts for Development**:
+  * **Admin**: Moodle ID `10000001` | Password `password123`
+  * **Organizer**: Moodle ID `20000002` | Password `password123`
+  * **Student (User)**: Moodle ID `30000003` | Password `password123`
+
 ---
 
 ## Detailed Documentation
