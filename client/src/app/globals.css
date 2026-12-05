@@ -1,3 +1,11 @@
+@font-face {
+  font-family: 'TimesNR';
+  src: url('/fonts/times.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
