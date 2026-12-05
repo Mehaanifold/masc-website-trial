@@ -254,7 +254,7 @@ export const MascTelescopeLogo = () => {
         {/* Letter M */}
         <motion.span
           whileHover={{ y: -3 }}
-          className={`cursor-target font-serif text-[clamp(3.6rem,11vw,7.8rem)] font-bold tracking-tight leading-none transition-colors duration-200 ${isLight
+          className={`cursor-target font-serif text-[4rem] sm:text-[clamp(3.6rem,11vw,7.8rem)] font-bold tracking-tight leading-none transition-colors duration-200 ${isLight
             ? "text-neutral-900 drop-shadow-[0_2px_10px_rgba(0,0,0,0.12)] hover:text-[var(--accent)]"
             : "text-white drop-shadow-[0_4px_20px_rgba(255,255,255,0.25)] hover:text-[var(--accent-hover)]"
             }`}
@@ -345,7 +345,7 @@ export const MascTelescopeLogo = () => {
         {/* Letter S */}
         <motion.span
           whileHover={{ y: -3 }}
-          className={`cursor-target font-serif text-[clamp(3.6rem,11vw,7.8rem)] font-bold tracking-tight leading-none transition-colors duration-200 ${isLight
+          className={`cursor-target font-serif text-[4rem] sm:text-[clamp(3.6rem,11vw,7.8rem)] font-bold tracking-tight leading-none transition-colors duration-200 ${isLight
             ? "text-neutral-900 drop-shadow-[0_2px_10px_rgba(0,0,0,0.12)] hover:text-[var(--accent)]"
             : "text-white drop-shadow-[0_4px_20px_rgba(255,255,255,0.25)] hover:text-[var(--accent-hover)]"
             }`}
@@ -357,7 +357,7 @@ export const MascTelescopeLogo = () => {
         {/* Letter C */}
         <motion.span
           whileHover={{ y: -3 }}
-          className={`cursor-target font-serif text-[clamp(3.6rem,11vw,7.8rem)] font-bold tracking-tight leading-none transition-colors duration-200 ${isLight
+          className={`cursor-target font-serif text-[4rem] sm:text-[clamp(3.6rem,11vw,7.8rem)] font-bold tracking-tight leading-none transition-colors duration-200 ${isLight
             ? "text-neutral-900 drop-shadow-[0_2px_10px_rgba(0,0,0,0.12)] hover:text-[var(--accent)]"
             : "text-white drop-shadow-[0_4px_20px_rgba(255,255,255,0.25)] hover:text-[var(--accent-hover)]"
             }`}

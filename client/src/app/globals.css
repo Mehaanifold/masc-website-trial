@@ -50,26 +50,40 @@
   --radius-4xl: calc(var(--radius) * 2.6);
   --animate-marquee: marquee var(--duration) infinite linear;
   --animate-marquee-vertical: marquee-vertical var(--duration) linear infinite;
+
   @keyframes marquee {
     from {
       transform: translateX(0);
     }
+
     to {
       transform: translateX(calc(-100% - var(--gap)));
     }
   }
+
   @keyframes marquee-vertical {
     from {
       transform: translateY(0);
     }
+
     to {
       transform: translateY(calc(-100% - var(--gap)));
     }
   }
+
   --animate-blink-cursor: blink-cursor 1.2s step-end infinite;
+
   @keyframes blink-cursor {
-    0%, 49% { opacity: 1; }
-    50%, 100% { opacity: 0; }
+
+    0%,
+    49% {
+      opacity: 1;
+    }
+
+    50%,
+    100% {
+      opacity: 0;
+    }
   }
 }
 
@@ -131,15 +145,59 @@ html[data-theme="light"],
 /* 9 Teams Accent Definition: One line per team */
 /* Core is set to #58A6FF (vibrant electric blue, distinct from red) */
 /* Media is set to #E85D9E (vivid rose pink, clearly pinker than button red) */
-[data-team="founders"]      { --accent: #E8B84B; --accent-hover: #F0C265; --btn-glow: 0 0 14px rgba(232, 184, 75, 0.45); }
-[data-team="core"]          { --accent: #58A6FF; --accent-hover: #79B8FF; --btn-glow: 0 0 14px rgba(88, 166, 255, 0.45); }
-[data-team="research"]      { --accent: #4FB59A; --accent-hover: #6BC7AE; --btn-glow: 0 0 14px rgba(79, 181, 154, 0.45); }
-[data-team="development"]   { --accent: #86B4E6; --accent-hover: #A3C8F0; --btn-glow: 0 0 14px rgba(134, 180, 230, 0.45); }
-[data-team="management"]    { --accent: #8B7BD8; --accent-hover: #A497E3; --btn-glow: 0 0 14px rgba(139, 123, 216, 0.45); }
-[data-team="documentation"] { --accent: #A8BF6A; --accent-hover: #BDD186; --btn-glow: 0 0 14px rgba(168, 191, 106, 0.45); }
-[data-team="media"]         { --accent: #E85D9E; --accent-hover: #F079B2; --btn-glow: 0 0 14px rgba(232, 93, 158, 0.45); }
-[data-team="design"]        { --accent: #B98BD6; --accent-hover: #CDA7E3; --btn-glow: 0 0 14px rgba(185, 139, 214, 0.45); }
-[data-team="publicity"]     { --accent: #F0A27B; --accent-hover: #F5B697; --btn-glow: 0 0 14px rgba(240, 162, 123, 0.45); }
+[data-team="founders"] {
+  --accent: #E8B84B;
+  --accent-hover: #F0C265;
+  --btn-glow: 0 0 14px rgba(232, 184, 75, 0.45);
+}
+
+[data-team="core"] {
+  --accent: #58A6FF;
+  --accent-hover: #79B8FF;
+  --btn-glow: 0 0 14px rgba(88, 166, 255, 0.45);
+}
+
+[data-team="research"] {
+  --accent: #4FB59A;
+  --accent-hover: #6BC7AE;
+  --btn-glow: 0 0 14px rgba(79, 181, 154, 0.45);
+}
+
+[data-team="development"] {
+  --accent: #86B4E6;
+  --accent-hover: #A3C8F0;
+  --btn-glow: 0 0 14px rgba(134, 180, 230, 0.45);
+}
+
+[data-team="management"] {
+  --accent: #8B7BD8;
+  --accent-hover: #A497E3;
+  --btn-glow: 0 0 14px rgba(139, 123, 216, 0.45);
+}
+
+[data-team="documentation"] {
+  --accent: #A8BF6A;
+  --accent-hover: #BDD186;
+  --btn-glow: 0 0 14px rgba(168, 191, 106, 0.45);
+}
+
+[data-team="media"] {
+  --accent: #E85D9E;
+  --accent-hover: #F079B2;
+  --btn-glow: 0 0 14px rgba(232, 93, 158, 0.45);
+}
+
+[data-team="design"] {
+  --accent: #B98BD6;
+  --accent-hover: #CDA7E3;
+  --btn-glow: 0 0 14px rgba(185, 139, 214, 0.45);
+}
+
+[data-team="publicity"] {
+  --accent: #F0A27B;
+  --accent-hover: #F5B697;
+  --btn-glow: 0 0 14px rgba(240, 162, 123, 0.45);
+}
 
 /* In Light Mode, team accents adapt for WCAG AA readability without glow */
 [data-theme="light"] [data-team],
@@ -153,10 +211,12 @@ html[data-theme="light"],
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
     @apply bg-background text-foreground font-sans;
     font-family: var(--font-orbitron), sans-serif;
   }
+
   html {
     @apply font-sans;
     font-family: var(--font-orbitron), sans-serif;
@@ -244,7 +304,8 @@ html[data-theme="light"],
   scrollbar-width: none;
 }
 
-ul, ol {
+ul,
+ol {
   list-style: none;
 }
 
@@ -311,11 +372,19 @@ ul, ol {
 }
 
 .masc-blog-editor .ql-editor h1,
-.masc-blog-content .ql-editor h1 { font-size: 1.75rem; }
+.masc-blog-content .ql-editor h1 {
+  font-size: 1.75rem;
+}
+
 .masc-blog-editor .ql-editor h2,
-.masc-blog-content .ql-editor h2 { font-size: 1.4rem; }
+.masc-blog-content .ql-editor h2 {
+  font-size: 1.4rem;
+}
+
 .masc-blog-editor .ql-editor h3,
-.masc-blog-content .ql-editor h3 { font-size: 1.15rem; }
+.masc-blog-content .ql-editor h3 {
+  font-size: 1.15rem;
+}
 
 .masc-blog-editor .ql-editor p,
 .masc-blog-content .ql-editor p {
@@ -441,7 +510,10 @@ html.custom-cursor-active .cursor-target {
 
 /* Accessibility: Respect Reduced Motion */
 @media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after {
+
+  *,
+  ::before,
+  ::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
