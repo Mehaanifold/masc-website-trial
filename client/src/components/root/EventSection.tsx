@@ -72,7 +72,10 @@ const EventSection = () => {
               >
                 <Link className="h-full w-full" href={`/events/${event.slug}`}>
                   <img
-                    src={event.banner}
+                    src={event.banner || "/hero-cosmos.jpeg"}
+                    onError={(e) => {
+                      (e.currentTarget as HTMLImageElement).src = "/hero-cosmos.jpeg";
+                    }}
                     alt={`${event.title}`}
                     className="cursor-target h-full w-full object-cover transition-transform duration-300 hover:scale-105"
                   />

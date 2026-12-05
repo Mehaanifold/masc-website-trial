@@ -43,7 +43,10 @@ const HeroNotification = () => {
           }`}
         >
           <img
-            src={event.banner}
+            src={event.banner || "/hero-cosmos.jpeg"}
+            onError={(e) => {
+              (e.currentTarget as HTMLImageElement).src = "/hero-cosmos.jpeg";
+            }}
             className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
             alt={event.title}
           />

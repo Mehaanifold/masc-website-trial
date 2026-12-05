@@ -44,7 +44,14 @@ const EventsDetails = ({ event }: { event: EventType }) => {
           {/* Left */}
           {/* Banner */}
           <div className="w-full sm:w-[70%] md:w-[50%] lg:w-[30%] aspect-[3/4] border border-black/15 dark:border-white/10 rounded-sm overflow-hidden">
-            <img src={event.banner} alt={event.title} className="w-full h-full object-cover" />
+            <img
+              src={event.banner || "/hero-cosmos.jpeg"}
+              onError={(e) => {
+                (e.currentTarget as HTMLImageElement).src = "/hero-cosmos.jpeg";
+              }}
+              alt={event.title}
+              className="w-full h-full object-cover"
+            />
           </div>
 
           {/* Right */}

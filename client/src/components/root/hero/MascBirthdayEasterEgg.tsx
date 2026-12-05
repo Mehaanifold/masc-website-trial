@@ -175,7 +175,7 @@ const MascBirthdayEasterEggInner: React.FC<MascBirthdayEasterEggProps> = ({
       // Mark played in session storage
       try {
         window.sessionStorage?.setItem("masc_birthday_burst_played", "true");
-      } catch {}
+      } catch { }
 
       // 25 small math symbols with red used sparingly (index 5 and 15)
       const symbols = [
@@ -263,9 +263,8 @@ const MascBirthdayEasterEggInner: React.FC<MascBirthdayEasterEggProps> = ({
       {telescopeEl &&
         createPortal(
           <div
-            className={`absolute inset-0 pointer-events-none select-none transition-opacity duration-500 z-30 ${
-              active ? "opacity-100" : "opacity-0"
-            }`}
+            className={`absolute inset-0 pointer-events-none select-none transition-opacity duration-500 z-30 ${active ? "opacity-100" : "opacity-0"
+              }`}
             aria-hidden="true"
           >
             {/* Star 1 - Above-left of aperture */}
@@ -282,11 +281,10 @@ const MascBirthdayEasterEggInner: React.FC<MascBirthdayEasterEggProps> = ({
 
       {/* 2b. One line of small text below the subtitle */}
       <div
-        className={`w-full text-center transition-all duration-500 select-none overflow-hidden ${
-          active
+        className={`w-full text-center transition-all duration-500 select-none overflow-hidden ${active
             ? "max-h-8 opacity-100 mt-2 sm:mt-2.5 translate-y-0"
             : "max-h-0 opacity-0 mt-0 -translate-y-1 pointer-events-none"
-        }`}
+          }`}
         aria-live="polite"
       >
         <p className={`text-[10px] sm:text-xs font-mono tracking-widest uppercase ${subtitleColorClass}`}>
@@ -312,9 +310,8 @@ const MascBirthdayEasterEggInner: React.FC<MascBirthdayEasterEggProps> = ({
                   delay: p.delay / 1000,
                   ease: [0.16, 1, 0.3, 1],
                 }}
-                className={`fixed font-mono font-bold ${p.size} ${
-                  p.isRed ? "text-[var(--accent,#E5383B)]" : "text-white"
-                } drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]`}
+                className={`fixed font-mono font-bold ${p.size} ${p.isRed ? "text-[var(--accent,#E5383B)]" : "text-white"
+                  } drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]`}
                 style={{
                   left: `${p.left}%`,
                   top: `${p.top}%`,

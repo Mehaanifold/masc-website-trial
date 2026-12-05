@@ -388,6 +388,9 @@ export const SocialShareModal: React.FC<SocialShareModalProps> = ({
                 >
                   <img
                     src={blog.bannerUrl}
+                    onError={(e) => {
+                      (e.currentTarget as HTMLImageElement).src = "/hero-cosmos.jpeg";
+                    }}
                     alt={blog.title}
                     className="w-full h-full object-cover"
                     crossOrigin="anonymous"

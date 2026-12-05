@@ -370,7 +370,14 @@ const Navbar = () => {
                     isLight ? "bg-neutral-200 border border-black/20" : "bg-neutral-900 border border-white/10"
                   }`}
                 >
-                  <img src={event.banner} className="h-full w-full object-cover" alt={event.title} />
+                  <img
+                    src={event.banner || "/hero-cosmos.jpeg"}
+                    onError={(e) => {
+                      (e.currentTarget as HTMLImageElement).src = "/hero-cosmos.jpeg";
+                    }}
+                    className="h-full w-full object-cover"
+                    alt={event.title}
+                  />
                 </div>
                 <div className="flex flex-col justify-center overflow-hidden">
                   <span

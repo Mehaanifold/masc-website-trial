@@ -41,7 +41,10 @@ const EventsPage = () => {
             >
               <Link className="flex-1 min-h-0 w-full overflow-hidden block relative" href={`/events/${event.slug}`}>
                 <img
-                  src={event.banner}
+                  src={event.banner || "/hero-cosmos.jpeg"}
+                  onError={(e) => {
+                    (e.currentTarget as HTMLImageElement).src = "/hero-cosmos.jpeg";
+                  }}
                   alt={`${event.title}`}
                   className="h-full w-full object-cover cursor-target transition-transform duration-300 group-hover:scale-105"
                 />

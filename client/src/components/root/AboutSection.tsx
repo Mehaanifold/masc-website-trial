@@ -61,57 +61,6 @@ const AboutSection = () => {
             Every event is designed to spark ideas, challenge perspectives, and bring students together to explore,
             create, and discover. Because the best learning begins with a question.
           </p>
-
-          {/* Academic Pillars: Subtle Maths & Science Touch */}
-          <div
-            className={`grid grid-cols-2 gap-4 pt-5 border-t ${isLight ? "border-black/12" : "border-white/10"
-              }`}
-          >
-            <div className="flex flex-col">
-              <span
-                className="text-[10px] font-display uppercase tracking-widest"
-                style={{ color: "var(--accent-text, #E5383B)" }}
-              >
-                01 / MATHEMATICS
-              </span>
-              <span className={`text-xs md:text-sm font-body mt-0.5 font-medium ${isLight ? "text-neutral-900" : "text-neutral-200"}`}>
-                Analysis & Applied Logic
-              </span>
-            </div>
-            <div className="flex flex-col">
-              <span
-                className="text-[10px] font-display uppercase tracking-widest"
-                style={{ color: "var(--accent-text, #E5383B)" }}
-              >
-                02 / PHYSICS
-              </span>
-              <span className={`text-xs md:text-sm font-body mt-0.5 font-medium ${isLight ? "text-neutral-900" : "text-neutral-200"}`}>
-                Cosmology & Optics
-              </span>
-            </div>
-            <div className="flex flex-col">
-              <span
-                className="text-[10px] font-display uppercase tracking-widest"
-                style={{ color: "var(--accent-text, #E5383B)" }}
-              >
-                03 / COMPUTATION
-              </span>
-              <span className={`text-xs md:text-sm font-body mt-0.5 font-medium ${isLight ? "text-neutral-900" : "text-neutral-200"}`}>
-                Modeling & Algorithms
-              </span>
-            </div>
-            <div className="flex flex-col">
-              <span
-                className="text-[10px] font-display uppercase tracking-widest"
-                style={{ color: "var(--accent-text, #E5383B)" }}
-              >
-                04 / DISCOVERY
-              </span>
-              <span className={`text-xs md:text-sm font-body mt-0.5 font-medium ${isLight ? "text-neutral-900" : "text-neutral-200"}`}>
-                Experiments & Research
-              </span>
-            </div>
-          </div>
         </div>
       </div>
     </section>

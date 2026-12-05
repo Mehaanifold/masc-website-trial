@@ -166,7 +166,10 @@ const TeamMemberCard = ({
     >
       {/* Photo: slightly desaturated at rest (saturate 0.85), full color on hover (saturate 1) */}
       <img
-        src={member.img}
+        src={member.img || "/MASC.jpeg"}
+        onError={(e) => {
+          (e.currentTarget as HTMLImageElement).src = "/MASC.jpeg";
+        }}
         alt={member.name}
         className="absolute inset-0 h-full w-full object-cover select-none pointer-events-none"
         loading="lazy"
