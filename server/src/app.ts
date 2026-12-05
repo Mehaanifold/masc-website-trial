@@ -19,11 +19,22 @@ const allowedOrigins = (process.env.CLIENT_URL || "")
   .map((origin) => normalizeOrigin(origin))
   .filter((origin): origin is string => Boolean(origin));
 
+const defaultAllowedOrigins = [
+  "https://masc-website-trial.vercel.app",
+  "https://masc-website-trial-f4lkohoca-rayzoc24s-projects.vercel.app",
+];
+
+for (const origin of defaultAllowedOrigins) {
+  if (!allowedOrigins.includes(origin)) {
+    allowedOrigins.push(origin);
+  }
+}
+
 if (process.env.STATUS === "DEV" && !allowedOrigins.includes("http://localhost:3000")) {
   allowedOrigins.push("http://localhost:3000");
 }
 
-// Automatically allow Vercel preview URLs for any *.vercel.app project listed in CLIENT_URL
+// Automatically allow Vercel preview URLs for any *.vercel.app project listed in CLIENT_URL or masc-website-trial
 const vercelPreviewRegexes = allowedOrigins
   .map((origin) => {
     try {
@@ -55,7 +66,7 @@ app.use(
       if (isOriginAllowed(origin)) {
         return callback(null, true);
       }
-      return callback(new Error("Not allowed by CORS"));
+      return callback(new Error(`Not allowed by CORS: ${origin}`));
     },
     credentials: true,
   }),
