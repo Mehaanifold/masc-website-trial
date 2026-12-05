@@ -23,12 +23,36 @@ if (process.env.STATUS === "DEV" && !allowedOrigins.includes("http://localhost:3
   allowedOrigins.push("http://localhost:3000");
 }
 
+// Automatically allow Vercel preview URLs for any *.vercel.app project listed in CLIENT_URL
+const vercelPreviewRegexes = allowedOrigins
+  .map((origin) => {
+    try {
+      const { protocol, hostname } = new URL(origin);
+      if (protocol === "https:" && hostname.endsWith(".vercel.app")) {
+        const projectSlug = hostname
+          .replace(/\.vercel\.app$/, "")
+          .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        return new RegExp(`^https:\\/\\/${projectSlug}-[a-z0-9-]+\\.vercel\\.app$`, "i");
+      }
+    } catch {
+      return null;
+    }
+    return null;
+  })
+  .filter((re): re is RegExp => Boolean(re));
+
+const isOriginAllowed = (origin: string) => {
+  const normalized = normalizeOrigin(origin);
+  if (!normalized) return false;
+  if (allowedOrigins.includes(normalized)) return true;
+  return vercelPreviewRegexes.some((re) => re.test(normalized));
+};
+
 app.use(
   cors({
     origin: (origin, callback) => {
       if (!origin) return callback(null, true);
-      const normalized = normalizeOrigin(origin);
-      if (normalized && allowedOrigins.includes(normalized)) {
+      if (isOriginAllowed(origin)) {
         return callback(null, true);
       }
       return callback(new Error("Not allowed by CORS"));
