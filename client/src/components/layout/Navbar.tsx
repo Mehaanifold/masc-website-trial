@@ -117,6 +117,7 @@ const Navbar = () => {
   // Index of the nav item currently being spotlighted (-1 = none)
   const [spotlightIdx, setSpotlightIdx] = useState(-1);
   const spotlightTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const idleRepeatTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Telescope angle inside the drawer
   const [drawerAngleDeg, setDrawerAngleDeg] = useState(-22);
@@ -144,6 +145,15 @@ const Navbar = () => {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  // Escape key closes drawer
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   // Notification
   useEffect(() => {
     let active = true;
@@ -151,11 +161,12 @@ const Navbar = () => {
     return () => { active = false; };
   }, []);
 
-  // When drawer opens, run the spotlight sweep
+  // When drawer opens, run the spotlight sweep — then repeat on idle
   useEffect(() => {
     // clear any in-flight timers
     spotlightTimers.current.forEach(clearTimeout);
     spotlightTimers.current = [];
+    if (idleRepeatTimer.current) clearTimeout(idleRepeatTimer.current);
 
     if (!open) {
       setSpotlightIdx(-1);
@@ -165,30 +176,43 @@ const Navbar = () => {
     }
 
     const allItems = [...navs, ...secondaryNavs];
-    // small initial delay so the drawer finishes sliding in
-    const BASE_DELAY = 320;
-    const STEP       = 480;
+    const BASE_DELAY  = 320;   // wait for drawer spring to settle
+    const STEP        = 480;   // ms between each item
+    const IDLE_PAUSE  = 3500;  // ms quiet time before repeating
 
-    setBeamOn(true);
+    const runSweep = (initialDelay: number) => {
+      setBeamOn(true);
 
-    allItems.forEach((_, i) => {
-      const t = setTimeout(() => {
-        setDrawerAngleDeg(NAV_ANGLES[i]);
-        setSpotlightIdx(i);
-      }, BASE_DELAY + i * STEP);
-      spotlightTimers.current.push(t);
-    });
+      allItems.forEach((_, i) => {
+        const t = setTimeout(() => {
+          setDrawerAngleDeg(NAV_ANGLES[i]);
+          setSpotlightIdx(i);
+        }, initialDelay + i * STEP);
+        spotlightTimers.current.push(t);
+      });
 
-    // After all items, return to resting angle and kill beam
-    const restT = setTimeout(() => {
-      setSpotlightIdx(-1);
-      setBeamOn(false);
-      setDrawerAngleDeg(-22);
-    }, BASE_DELAY + allItems.length * STEP + 300);
-    spotlightTimers.current.push(restT);
+      // Return telescope to rest, kill beam, then schedule next sweep
+      const sweepDuration = initialDelay + allItems.length * STEP + 300;
+      const restT = setTimeout(() => {
+        setSpotlightIdx(-1);
+        setBeamOn(false);
+        setDrawerAngleDeg(-22);
+
+        // Schedule idle repeat
+        idleRepeatTimer.current = setTimeout(() => {
+          spotlightTimers.current.forEach(clearTimeout);
+          spotlightTimers.current = [];
+          runSweep(0);
+        }, IDLE_PAUSE);
+      }, sweepDuration);
+      spotlightTimers.current.push(restT);
+    };
+
+    runSweep(BASE_DELAY);
 
     return () => {
       spotlightTimers.current.forEach(clearTimeout);
+      if (idleRepeatTimer.current) clearTimeout(idleRepeatTimer.current);
     };
   }, [open]);
 
@@ -230,12 +254,6 @@ const Navbar = () => {
             : "bg-transparent text-white"
         }`}
       >
-        {/* Coordinate watermark */}
-        <div className="pointer-events-none absolute top-0 left-0 w-full flex justify-between px-5 pt-1 opacity-25">
-          <span className="text-[9px] font-mono tracking-widest text-neutral-500">RA·00h00m</span>
-          <span className="text-[9px] font-mono tracking-widest text-neutral-500">DEC·+00°00′</span>
-        </div>
-
         <div className="flex items-center justify-between px-5 md:px-10 py-3">
 
           {/* Left: telescope logo — click to open drawer */}
