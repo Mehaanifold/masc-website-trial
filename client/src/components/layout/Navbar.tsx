@@ -227,7 +227,7 @@ const Navbar = () => {
                   }`}
                 >
                   <span
-                    className={`text-xs lowercase font-display transition-colors duration-300 ${
+                    className={`text-xs font-display transition-colors duration-300 ${
                       isSpotlighted
                         ? isLight
                           ? "text-[var(--accent)] font-bold"
@@ -260,11 +260,11 @@ const Navbar = () => {
               }`}
             />
             <span
-              className={`text-xs lowercase font-display transition-colors duration-200 ${
+              className={`text-xs font-display transition-colors duration-200 ${
                 isLight ? "text-neutral-700 group-hover:text-black font-medium" : "text-neutral-300 group-hover:text-white"
               }`}
             >
-              {isAuth ? "profile" : "login"}
+              {isAuth ? "Profile" : "Login"}
             </span>
           </Link>
 
