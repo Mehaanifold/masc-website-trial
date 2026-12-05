@@ -220,6 +220,10 @@ const UpdateEventDetails = ({ event }: { event: EventType }) => {
     return <NotFound />;
   }
 
+  const inputClass = "cursor-target w-full bg-transparent border-0 border-b border-black/30 dark:border-white/20 outline-none focus:border-[var(--accent)] transition-colors placeholder:text-neutral-400 dark:placeholder:text-neutral-500";
+  const labelClass = "uppercase text-xs tracking-widest opacity-60 font-display mb-1 block";
+  const actionBtnClass = "cursor-target border-b border-black/30 dark:border-white/20 hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors text-sm uppercase tracking-wide";
+
   return (
     <section className="min-h-screen w-screen flex justify-center px-6 py-20">
       <motion.div
@@ -230,26 +234,24 @@ const UpdateEventDetails = ({ event }: { event: EventType }) => {
       >
         {/* Heading */}
         <div>
+          <p className="text-[10px] uppercase tracking-[0.3em] opacity-50 font-mono mb-2">MASC / EVENTS</p>
           <h1 className="text-xl md:text-5xl font-bold uppercase">Update an Event</h1>
         </div>
 
         {/* Title */}
-        <motion.div variants={{}} initial="hidden" animate="visible">
-          <p className="uppercase text-sm opacity-60">Title</p>
-          <input
-            name="title"
-            placeholder="Event Title"
-            value={editState.title}
-            onChange={(e) =>
-              setEditState((p) => ({
-                ...p,
-                title: e.target.value,
-              }))
-            }
-            className="cursor-target w-full bg-transparent border-0 border-b-2 border-black outline-none text-lg font-bold"
-          />
+        <motion.div variants={{}} initial="hidden" animate="visible" className="flex flex-col gap-4">
+          <div>
+            <label className={labelClass}>Title</label>
+            <input
+              name="title"
+              placeholder="Event Title"
+              value={editState.title}
+              onChange={(e) => setEditState((p) => ({ ...p, title: e.target.value }))}
+              className={`${inputClass} text-lg font-bold`}
+            />
+          </div>
 
-          <label className="uppercase text-sm opacity-60 underline underline-offset-2 text-red-500 cursor-target">
+          <label className="uppercase text-xs tracking-widest underline underline-offset-2 text-[var(--accent)] cursor-target font-display">
             Tap here to Upload New Banner image
             <input
               type="file"
@@ -258,163 +260,126 @@ const UpdateEventDetails = ({ event }: { event: EventType }) => {
               onChange={async (e) => {
                 const file = e.target.files?.[0];
                 if (!file) return;
-
                 try {
-                  const url = await uploadImage(file);
-
+                  await uploadImage(file);
                   toasty("Banner uploaded");
                 } catch (error: any) {
                   toasty(error.response?.data?.message || "Upload failed");
                 }
               }}
-              className="hidden w-full mt-4 file:mr-4 file:border-0 file:bg-transparent cursor-target"
+              className="hidden"
             />
           </label>
-          <div className="flex-col w-full">
-            <p className="uppercase text-sm opacity-60">Banner Image URL</p>
+
+          <div>
+            <label className={labelClass}>Banner Image URL</label>
             <input
               name="banner"
               placeholder="Banner Link"
               value={editState.banner}
-              onChange={(e) =>
-                setEditState((p) => ({
-                  ...p,
-                  banner: e.target.value,
-                }))
-              }
-              className="cursor-target w-full mt-4 bg-transparent border-0 border-b-2 border-black outline-none text-lg font-bold"
+              onChange={(e) => setEditState((p) => ({ ...p, banner: e.target.value }))}
+              className={`${inputClass} font-mono text-sm`}
             />
           </div>
         </motion.div>
 
         {/* Meta */}
         <div className="flex flex-wrap gap-8">
-          <input
-            className="cursor-target flex-1 min-w-[150px] border-0 border-b-2 border-black bg-transparent outline-none"
-            placeholder="Date"
-            name="date"
-            value={editState.date}
-            onChange={(e) =>
-              setEditState((p) => ({
-                ...p,
-                date: e.target.value,
-              }))
-            }
-          />
+          <div className="flex-1 min-w-[150px]">
+            <label className={labelClass}>Date</label>
+            <input
+              className={inputClass}
+              placeholder="Date"
+              name="date"
+              value={editState.date}
+              onChange={(e) => setEditState((p) => ({ ...p, date: e.target.value }))}
+            />
+          </div>
 
-          <input
-            className="cursor-target w-40 border-0 border-b-2 border-black bg-transparent outline-none"
-            placeholder="Time"
-            name="time"
-            value={editState.time}
-            onChange={(e) =>
-              setEditState((p) => ({
-                ...p,
-                time: e.target.value,
-              }))
-            }
-          />
+          <div className="w-40">
+            <label className={labelClass}>Time</label>
+            <input
+              className={inputClass}
+              placeholder="Time"
+              name="time"
+              value={editState.time}
+              onChange={(e) => setEditState((p) => ({ ...p, time: e.target.value }))}
+            />
+          </div>
 
-          <input
-            className="cursor-target flex-1 min-w-[180px] border-0 border-b-2 border-black bg-transparent outline-none"
-            placeholder="Venue"
-            name="venue"
-            value={editState.venue}
-            onChange={(e) =>
-              setEditState((p) => ({
-                ...p,
-                venue: e.target.value,
-              }))
-            }
-          />
+          <div className="flex-1 min-w-[180px]">
+            <label className={labelClass}>Venue</label>
+            <input
+              className={inputClass}
+              placeholder="Venue"
+              name="venue"
+              value={editState.venue}
+              onChange={(e) => setEditState((p) => ({ ...p, venue: e.target.value }))}
+            />
+          </div>
         </div>
 
         {/* Description */}
-        <div className="flex flex-col gap-3">
-          <p className="uppercase text-sm opacity-60">Description</p>
-
+        <div className="flex flex-col gap-2">
+          <label className={labelClass}>Description</label>
           <textarea
             name="description"
             value={editState.description}
             placeholder="Tell people about your event..."
-            onChange={(e) =>
-              setEditState((p) => ({
-                ...p,
-                description: e.target.value,
-              }))
-            }
-            className="w-full min-h-20 resize-none bg-transparent border-0 border-b-2 border-black outline-none"
+            onChange={(e) => setEditState((p) => ({ ...p, description: e.target.value }))}
+            className={`${inputClass} min-h-20 resize-none`}
           />
         </div>
 
         {/* Tags & Speakers */}
         <div className="flex flex-wrap gap-10">
           <div className="flex-1 min-w-[250px]">
-            <p className="uppercase text-sm opacity-60 mb-3">Tags</p>
-
+            <label className={labelClass}>Tags</label>
             <input
               name="tags"
               value={commaInputs.tags}
-              onChange={(e) =>
-                setCommaInputs({
-                  ...commaInputs,
-                  tags: e.target.value,
-                })
-              }
+              onChange={(e) => setCommaInputs({ ...commaInputs, tags: e.target.value })}
               placeholder="ai, workshop, backend"
-              className="cursor-target w-full border-0 border-b-2 border-black bg-transparent outline-none"
+              className={inputClass}
             />
           </div>
 
           <div className="flex-1 min-w-[250px]">
-            <p className="uppercase text-sm opacity-60 mb-3">Speakers</p>
-
+            <label className={labelClass}>Speakers</label>
             <input
               name="speakers"
               value={commaInputs.speakers}
-              onChange={(e) =>
-                setCommaInputs({
-                  ...commaInputs,
-                  speakers: e.target.value,
-                })
-              }
+              onChange={(e) => setCommaInputs({ ...commaInputs, speakers: e.target.value })}
               placeholder="John, Jane..."
-              className="cursor-target w-full border-0 border-b-2 border-black bg-transparent outline-none"
+              className={inputClass}
             />
           </div>
         </div>
 
-        {/* FEEDBACK LINK  */}
+        {/* Feedback Link */}
         <div>
-            <p className="uppercase text-sm opacity-60">Feedback Link</p>
-
+          <label className={labelClass}>Feedback Link</label>
           <input
-            name="feedback Link"
+            name="feedbackLink"
             placeholder="Feedback Link"
             value={editState.feedbackLink}
-            onChange={(e) =>
-              setEditState({
-                ...editState,
-                feedbackLink: e.target.value,
-              })
-            }
-            className="w-full bg-transparent border-0 border-b-2 border-black outline-none font-bold cursor-target"
+            onChange={(e) => setEditState({ ...editState, feedbackLink: e.target.value })}
+            className={`${inputClass} font-mono text-sm`}
           />
         </div>
 
         {/* Departments */}
         <div className="flex flex-col gap-4">
-          <h2 className="uppercase text-sm opacity-60">Allowed Departments</h2>
-
+          <h2 className={labelClass}>Allowed Departments</h2>
           <div className="flex flex-wrap gap-x-8 gap-y-3">
             {allowedDepartments.map((dept) => (
-              <label key={dept} className="flex items-center gap-2 cursor-pointer">
+              <label key={dept} className="flex items-center gap-2 cursor-pointer text-sm">
                 <input
                   type="checkbox"
                   checked={editState.allowedDepartments.includes(dept)}
                   onChange={(e) => handleAllowedDepartments(dept, e.target.checked)}
+                  className="accent-[var(--accent)]"
                 />
-
                 {dept}
               </label>
             ))}
@@ -423,17 +388,16 @@ const UpdateEventDetails = ({ event }: { event: EventType }) => {
 
         {/* Years */}
         <div className="flex flex-col gap-4">
-          <h2 className="uppercase text-sm opacity-60">Allowed Years</h2>
-
+          <h2 className={labelClass}>Allowed Years</h2>
           <div className="flex flex-wrap gap-x-8 gap-y-3">
             {allowedYears.map((year) => (
-              <label key={year} className="flex items-center gap-2 cursor-pointer">
+              <label key={year} className="flex items-center gap-2 cursor-pointer text-sm">
                 <input
                   type="checkbox"
                   checked={editState.allowedYears.includes(year)}
                   onChange={(e) => handleAllowedYears(year, e.target.checked)}
+                  className="accent-[var(--accent)]"
                 />
-
                 {year}
               </label>
             ))}
@@ -442,17 +406,16 @@ const UpdateEventDetails = ({ event }: { event: EventType }) => {
 
         {/* Divisions */}
         <div className="flex flex-col gap-4">
-          <h2 className="uppercase text-sm opacity-60">Allowed Divisions</h2>
-
+          <h2 className={labelClass}>Allowed Divisions</h2>
           <div className="flex flex-wrap gap-x-8 gap-y-3">
             {allowedDivisions.map((div) => (
-              <label key={div} className="flex items-center gap-2 cursor-pointer">
+              <label key={div} className="flex items-center gap-2 cursor-pointer text-sm">
                 <input
                   type="checkbox"
                   checked={editState.allowedDivisions.includes(div)}
                   onChange={(e) => handleAllowedDivisions(div, e.target.checked)}
+                  className="accent-[var(--accent)]"
                 />
-
                 {div}
               </label>
             ))}
@@ -462,7 +425,7 @@ const UpdateEventDetails = ({ event }: { event: EventType }) => {
         {/* External Links */}
         <div className="flex flex-col gap-6">
           {editState.externalLinks.map((item, index) => (
-            <div key={index} className="flex flex-col md:flex-row gap-3 md:items-center">
+            <div key={index} className="flex flex-col md:flex-row gap-3 md:items-end">
               <input
                 type="text"
                 placeholder="Name"
@@ -472,10 +435,9 @@ const UpdateEventDetails = ({ event }: { event: EventType }) => {
                   updated[index] = { ...updated[index], name: e.target.value };
                   setEditState((p) => ({ ...p, externalLinks: updated }));
                 }}
-                className="cursor-target w-full md:flex-1 border-0 border-b-2 border-black bg-transparent outline-none"
+                className={`${inputClass} md:flex-1`}
               />
-
-              <div className="flex items-center gap-3 w-full md:flex-[2]">
+              <div className="flex items-end gap-3 w-full md:flex-[2]">
                 <input
                   type="text"
                   placeholder="https://..."
@@ -485,20 +447,16 @@ const UpdateEventDetails = ({ event }: { event: EventType }) => {
                     updated[index] = { ...updated[index], link: e.target.value };
                     setEditState((p) => ({ ...p, externalLinks: updated }));
                   }}
-                  className="cursor-target flex-1 border-0 border-b-2 border-black bg-transparent outline-none"
+                  className={`${inputClass} flex-1`}
                 />
-
                 <button
                   type="button"
                   onClick={() =>
-                    setEditState({
-                      ...editState,
-                      externalLinks: editState.externalLinks.filter((_, i) => i !== index),
-                    })
+                    setEditState({ ...editState, externalLinks: editState.externalLinks.filter((_, i) => i !== index) })
                   }
-                  className="cursor-target opacity-60 hover:opacity-100 transition shrink-0"
+                  className="cursor-target opacity-50 hover:opacity-100 hover:text-[var(--accent)] transition shrink-0 pb-1"
                 >
-                  <TrashIcon size={18} />
+                  <TrashIcon size={16} />
                 </button>
               </div>
             </div>
@@ -506,61 +464,53 @@ const UpdateEventDetails = ({ event }: { event: EventType }) => {
         </div>
 
         {/* Submit */}
-        <div className="flex gap-2 justify-end pt-6">
+        <div className="flex gap-2 justify-end pt-6 border-t border-black/10 dark:border-white/10">
           <motion.button
             whileHover={{ x: 6 }}
             whileTap={{ scale: 0.97 }}
             disabled={disable}
             onClick={updateEvents}
-            className="cursor-target border-b-2 border-black text-xl uppercase tracking-wide"
+            className="cursor-target border-b border-black/30 dark:border-white/20 hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors text-xl uppercase tracking-wide disabled:opacity-40"
           >
             Update →
           </motion.button>
         </div>
 
-        <div className="mt-5 pt-2 border-t border-white/10">
-          <h2 className="text-sm uppercase tracking-widest opacity-60 mb-8">Event Actions</h2>
+        {/* Event Actions */}
+        <div className="mt-5 pt-6 border-t border-black/10 dark:border-white/10">
+          <h2 className="text-xs uppercase tracking-widest opacity-60 mb-8 font-display">Event Actions</h2>
 
           <div className="flex flex-wrap gap-x-10 gap-y-6">
-            <button
-              onClick={downloadRegistrationList}
-              className="cursor-target border-b-2 border-black hover:opacity-70 transition"
-            >
+            <button onClick={downloadRegistrationList} className={actionBtnClass}>
               Download Registration List
             </button>
 
-            <button
-              onClick={downloadAttendanceList}
-              className="cursor-target border-b-2 border-black hover:opacity-70 transition"
-            >
+            <button onClick={downloadAttendanceList} className={actionBtnClass}>
               Download Attendance List
             </button>
 
             <button
               onClick={registrationToggle}
-              className="cursor-target border-b-2 border-black text-red-400 hover:opacity-70 transition"
+              className={`${actionBtnClass} text-[var(--accent)] hover:border-[var(--accent)]`}
             >
               {editState.canRegister ? "Close" : "Open"} Registration
             </button>
 
-            <Link href="attendance" className="cursor-target border-b-2 border-black hover:opacity-70 ">
+            <Link href="attendance" className={actionBtnClass}>
               Mark Attendance
             </Link>
 
-            <Link
-              href={`feedback?link=${editState.feedbackLink}`}
-              className="cursor-target border-b-2 border-black hover:opacity-70 "
-            >
+            <Link href={`feedback?link=${editState.feedbackLink}`} className={actionBtnClass}>
               Start Feedback
             </Link>
 
-            <div className=" border-b-2">
-              <p className="text-sm text-base-content/60">Registered Students</p>
+            <div className="border-b border-black/30 dark:border-white/20 pb-1">
+              <p className="text-xs uppercase tracking-widest opacity-60 font-display">Registered</p>
               <p className="text-xl font-bold">{eventStat.registerdStudentsID}</p>
             </div>
 
-            <div className=" border-b-2">
-              <p className="text-sm text-base-content/60">Attended Students</p>
+            <div className="border-b border-black/30 dark:border-white/20 pb-1">
+              <p className="text-xs uppercase tracking-widest opacity-60 font-display">Attended</p>
               <p className="text-xl font-bold">{eventStat.attendedStudentsID}</p>
             </div>
           </div>
