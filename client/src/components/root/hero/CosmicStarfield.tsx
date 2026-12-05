@@ -66,14 +66,19 @@ export const CosmicStarfield: React.FC<{
 
     const initStars = () => {
       stars.length = 0;
-      // Even density across the full screen width (both left and right sides)
-      const count = Math.min(Math.max(Math.floor((width * height) / 5500), 120), 220);
+      const isMobile = width < 640;
+      // Lighter density and smaller, softer stars on mobile so text and constellation stay uncluttered
+      const count = isMobile
+        ? Math.min(Math.max(Math.floor((width * height) / 9000), 28), 55)
+        : Math.min(Math.max(Math.floor((width * height) / 5500), 100), 220);
 
       for (let i = 0; i < count; i++) {
-        // Star size: 1.0px to 2.2px - crisp white celestial points
-        const radius = Math.random() * 1.2 + 0.9;
-        // Base alpha: 0.35 to 0.85
-        const baseAlpha = Math.random() * 0.45 + 0.35;
+        const radius = isMobile
+          ? Math.random() * 0.85 + 0.65
+          : Math.random() * 1.2 + 0.9;
+        const baseAlpha = isMobile
+          ? Math.random() * 0.35 + 0.25
+          : Math.random() * 0.45 + 0.35;
 
         stars.push({
           x: Math.random() * width,
@@ -315,18 +320,32 @@ export const CosmicStarfield: React.FC<{
       }
 
       // Render Background Stars with subtle illumination when under beam
+      const isMobileView = width < 640;
       for (let i = 0; i < stars.length; i++) {
         const s = stars[i];
 
-        // Soft, peaceful twinkle
+        // Soft, peaceful twinkle (quieter resting opacity on mobile)
         const twinkle = Math.sin(time * 2.5 + s.twinkleOffset) * 0.18;
-        let starAlpha = Math.min(Math.max(s.baseAlpha + twinkle, 0.3), 0.95);
+        let starAlpha = isMobileView
+          ? Math.min(Math.max(s.baseAlpha + twinkle * 0.75, 0.2), 0.65)
+          : Math.min(Math.max(s.baseAlpha + twinkle, 0.3), 0.95);
+
+        // Dim stars slightly behind center hero text band on mobile for readability
+        if (
+          isMobileView &&
+          s.x > width * 0.12 &&
+          s.x < width * 0.88 &&
+          s.y > height * 0.26 &&
+          s.y < height * 0.56
+        ) {
+          starAlpha *= 0.45;
+        }
 
         // Distance & angle to telescope aperture
         const dx = s.x - apertureX;
         const dy = s.y - apertureY;
         const starDist = Math.hypot(dx, dy);
-        let starAngle = Math.atan2(dy, dx);
+        const starAngle = Math.atan2(dy, dx);
 
         let diff = starAngle - currentBeamAngle;
         while (diff < -Math.PI) diff += Math.PI * 2;
@@ -341,11 +360,21 @@ export const CosmicStarfield: React.FC<{
           targetGlow = Math.max(0, angularFactor * distFactor);
         }
 
+        // Keep background stars quieter inside the "M" constellation zone so the M stands out cleanly
+        const nearConstellation =
+          cFade > 0.05 &&
+          Math.abs(s.x - cx) < 62 * cScale &&
+          Math.abs(s.y - cy) < 38 * cScale;
+        if (nearConstellation) {
+          targetGlow *= 0.25;
+          starAlpha *= 0.5;
+        }
+
         s.glowFactor += (targetGlow - s.glowFactor) * 0.14;
 
-        // When hit by light beam: gentle brighten + subtle soft halo (minimalist)
+        // When hit by light beam: gentle brighten + subtle soft halo (softer on mobile)
         if (s.glowFactor > 0.05) {
-          const glow = s.glowFactor;
+          const glow = s.glowFactor * (isMobileView ? 0.65 : 1);
           starAlpha = Math.min(1.0, starAlpha + glow * 0.5);
 
           // Soft minimal halo
@@ -354,16 +383,18 @@ export const CosmicStarfield: React.FC<{
           ctx.fillStyle = `rgba(224, 242, 254, ${glow * 0.35})`;
           ctx.fill();
 
-          // Delicate 4px cross flare
-          ctx.beginPath();
-          const flare = s.radius * 3.2;
-          ctx.moveTo(s.x - flare, s.y);
-          ctx.lineTo(s.x + flare, s.y);
-          ctx.moveTo(s.x, s.y - flare);
-          ctx.lineTo(s.x, s.y + flare);
-          ctx.strokeStyle = `rgba(255, 255, 255, ${glow * 0.55})`;
-          ctx.lineWidth = 0.9;
-          ctx.stroke();
+          // Delicate cross flare (skip inside constellation zone or dim on mobile)
+          if (!nearConstellation) {
+            ctx.beginPath();
+            const flare = s.radius * (isMobileView ? 2.4 : 3.2);
+            ctx.moveTo(s.x - flare, s.y);
+            ctx.lineTo(s.x + flare, s.y);
+            ctx.moveTo(s.x, s.y - flare);
+            ctx.lineTo(s.x, s.y + flare);
+            ctx.strokeStyle = `rgba(255, 255, 255, ${glow * 0.55})`;
+            ctx.lineWidth = 0.9;
+            ctx.stroke();
+          }
         }
 
         // Star Core
