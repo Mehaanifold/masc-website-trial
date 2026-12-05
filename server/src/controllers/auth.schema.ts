@@ -19,6 +19,10 @@ const findSchema = z.object({
   moodleID: z.string().regex(/^\d{8}$/, "Moodle ID must be exactly 8 digits"),
 });
 
+const searchUsersSchema = z.object({
+  q: z.string().trim().min(2, "Search query must be at least 2 characters").max(100),
+});
+
 const updateSchema = z.object({
   moodleID: z
     .string()
@@ -36,4 +40,4 @@ const updateUserRoleSchema = z.object({
   role: z.enum(["ADMIN", "ORGANIZOR", "USER"]),
 });
 
-export { registerSchema, loginSchema, findSchema, updateSchema, updateUserRoleSchema };
+export { registerSchema, loginSchema, findSchema, searchUsersSchema, updateSchema, updateUserRoleSchema };

@@ -7,6 +7,7 @@ import {
   loginController,
   registerController,
   findUser,
+  searchUsers,
   updateUserInfo,
   updateUserRole,
   findMembers,
@@ -24,6 +25,9 @@ router.get("/check", checkAuth, getUserAuthenticated);
 
 // admin route to find user data
 router.get("/find/:moodleID", checkAuth, findUser);
+
+// admin route to search users by name or moodleID
+router.get("/search", checkAuth, searchUsers);
 
 // admin route to update user data
 router.patch("/update", checkAuth, updateUserInfo);

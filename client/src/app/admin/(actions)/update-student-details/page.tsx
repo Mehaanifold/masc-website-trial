@@ -47,6 +47,7 @@ const AdminPage = () => {
 
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
+  const [searchResults, setSearchResults] = useState<registerDataType[]>([]);
   const [updateData, setUpdateData] = useState<registerDataType>(initialUpdateData);
 
   const updateField = (field: keyof registerDataType, value: string) => {
@@ -56,31 +57,62 @@ const AdminPage = () => {
     }));
   };
 
+  const selectStudent = (student: registerDataType) => {
+    setUpdateData({
+      moodleID: student.moodleID,
+      name: student.name,
+      department: student.department,
+      division: student.division,
+      year: student.year,
+      password: "",
+    });
+    setSearchResults([]);
+  };
+
   const findUser = async () => {
-    if (search.length !== 8) {
-      toast.error("Moodle ID must be 8 characters long");
+    const trimmed = search.trim();
+    if (!trimmed) {
+      toast.error("Enter a Moodle ID or student name");
+      return;
+    }
+
+    const isMoodleId = /^\d{8}$/.test(trimmed);
+    if (!isMoodleId && trimmed.length < 2) {
+      toast.error("Enter at least 2 characters to search by name");
       return;
     }
 
     try {
       setLoading(true);
+      setSearchResults([]);
 
-      const { data } = await axiosInstance.get(`/auth/find/${search}`, { withCredentials: true });
+      if (isMoodleId) {
+        const { data } = await axiosInstance.get(`/auth/find/${trimmed}`, { withCredentials: true });
+        selectStudent(data.user);
+        toast.success("User found");
+      } else {
+        const { data } = await axiosInstance.get<{ users?: registerDataType[] }>(
+          `/auth/search?q=${encodeURIComponent(trimmed)}`,
+          { withCredentials: true },
+        );
+        const matches = data?.users || [];
 
-      const { moodleID, name, department, division, year }: registerDataType = data.user;
+        if (matches.length === 0) {
+          toast.error("User not found");
+          return;
+        }
 
-      setUpdateData({
-        moodleID,
-        name,
-        department,
-        division,
-        year,
-        password: "",
-      });
-
-      toast.success("User found");
-    } catch (error: any) {
-      toast.error(error.response?.data?.message || "User not found");
+        if (matches.length === 1) {
+          selectStudent(matches[0]);
+          toast.success("User found");
+        } else {
+          setSearchResults(matches);
+          toast.success(`Found ${matches.length} matching students`);
+        }
+      }
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { message?: string } } };
+      toast.error(err?.response?.data?.message || "User not found");
     } finally {
       setLoading(false);
     }
@@ -137,8 +169,14 @@ const AdminPage = () => {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Moodle ID"
-              className="flex-1 border-0 border-b border-black/20 dark:border-white/20 focus:border-[var(--accent)] bg-transparent py-2 text-lg uppercase outline-none cursor-target text-neutral-900 dark:text-white placeholder:text-neutral-500 font-mono transition-colors"
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  findUser();
+                }
+              }}
+              placeholder="Moodle ID or Student Name"
+              className="flex-1 border-0 border-b border-black/20 dark:border-white/20 focus:border-[var(--accent)] bg-transparent py-2 text-lg outline-none cursor-target text-neutral-900 dark:text-white placeholder:text-neutral-500 font-mono transition-colors"
             />
 
             <motion.button
@@ -156,6 +194,27 @@ const AdminPage = () => {
               {loading ? "Searching..." : "Find"}
             </motion.button>
           </div>
+
+          {searchResults.length > 0 && (
+            <div className="mt-2 rounded-sm border border-black/15 dark:border-white/15 bg-white/90 dark:bg-[#060b19]/95 divide-y divide-black/10 dark:divide-white/10">
+              {searchResults.map((student) => (
+                <button
+                  key={student.moodleID}
+                  type="button"
+                  onClick={() => {
+                    selectStudent(student);
+                    toast.success(`Selected ${student.name}`);
+                  }}
+                  className="cursor-target w-full flex items-center justify-between px-4 py-2.5 text-left hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+                >
+                  <span className="font-medium text-sm text-neutral-900 dark:text-white">{student.name}</span>
+                  <span className="font-mono text-xs text-neutral-500 dark:text-neutral-400">
+                    {student.moodleID} · {student.department} · {student.year}-{student.division}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
         </motion.div>
 
         {/* Divider */}
@@ -314,6 +373,7 @@ const AdminPage = () => {
             onClick={() => {
               setUpdateData(initialUpdateData);
               setSearch("");
+              setSearchResults([]);
             }}
             whileHover={{ x: -5 }}
             whileTap={{ scale: 0.96 }}

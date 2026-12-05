@@ -1,7 +1,14 @@
 import type { Request, Response } from "express";
 import { User } from "../models/user.model";
 import asyncHandler from "../utils/asyncHandler";
-import { findSchema, loginSchema, registerSchema, updateSchema, updateUserRoleSchema } from "./auth.schema";
+import {
+  findSchema,
+  loginSchema,
+  registerSchema,
+  searchUsersSchema,
+  updateSchema,
+  updateUserRoleSchema,
+} from "./auth.schema";
 import ApiError from "../utils/apiError";
 
 import jwt from "jsonwebtoken";
@@ -122,6 +129,28 @@ const findUser = asyncHandler(async (req: AuthenticatedRequest, res: Response) =
   res.status(OK).json({ message: "user fetched successfully", success: true, user });
 });
 
+const searchUsers = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  if (!req.user || !req.user.userID) throw new ApiError(UNAUTHORIZED, "unauthorized to perform this action");
+
+  const { q } = searchUsersSchema.parse(req.query);
+
+  const adminUser = await User.findById(req.user.userID);
+  if (!adminUser) throw new ApiError(BAD_REQUEST, "invalid usedID provided");
+  if (!isAdmin(adminUser.role)) throw new ApiError(UNAUTHORIZED, "unauthorized to perform this action");
+
+  const escapedQuery = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const regex = new RegExp(escapedQuery, "i");
+
+  const users = await User.find({
+    $or: [{ name: regex }, { moodleID: regex }],
+  })
+    .select("-password")
+    .sort({ name: 1 })
+    .limit(10);
+
+  res.status(OK).json({ message: "users fetched successfully", success: true, users });
+});
+
 const updateUserInfo = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   if (!req.user || !req.user.userID) throw new ApiError(UNAUTHORIZED, "unauthorized to perform this action");
 
@@ -208,6 +237,7 @@ export {
   loginController,
   getUserAuthenticated,
   findUser,
+  searchUsers,
   updateUserInfo,
   updateUserRole,
   findMembers,

@@ -15,6 +15,7 @@ const navs: {
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { IoMdAdd } from "react-icons/io";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { useUserStore } from "@/store/user";
@@ -248,9 +249,10 @@ const Navbar = () => {
 
         {/* Right: Actions */}
         <div className="hidden md:flex flex-row flex-nowrap gap-3 lg:gap-4 items-center shrink-0">
-          <span
-            className="flex flex-row justify-center items-center group cursor-target px-2 py-1"
-            onClick={() => handleNav(isAuth ? "/profile" : "/login")}
+          <Link
+            href={isAuth ? "/profile" : pathname !== "/login" ? `/login?redirect=${encodeURIComponent(pathname)}` : "/login"}
+            prefetch={true}
+            className="flex flex-row justify-center items-center group cursor-target cursor-pointer px-2 py-1"
           >
             <div
               className={`size-1.5 transition-colors duration-200 mr-1.5 ${
@@ -264,7 +266,7 @@ const Navbar = () => {
             >
               {isAuth ? "profile" : "login"}
             </span>
-          </span>
+          </Link>
 
           {/* Theme Toggle Button */}
           <button
@@ -379,16 +381,18 @@ const Navbar = () => {
               Our Team
             </span>
 
-            <span
+            <Link
+              href={isAuth ? "/profile" : pathname !== "/login" ? `/login?redirect=${encodeURIComponent(pathname)}` : "/login"}
+              prefetch={true}
+              onClick={() => setOpen(false)}
               className={`text-2xl font-display font-semibold tracking-tight cursor-pointer transition hover:translate-x-1 border-b pb-3 ${
                 isLight
                   ? "border-black/10 text-neutral-800 hover:text-[var(--accent)]"
                   : "border-white/10 text-neutral-200 hover:text-[var(--accent-hover)]"
               }`}
-              onClick={() => handleNav(isAuth ? "/profile" : "/login")}
             >
               {isAuth ? "Profile" : "Login"}
-            </span>
+            </Link>
 
             <button
               type="button"

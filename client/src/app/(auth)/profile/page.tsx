@@ -15,9 +15,13 @@ const ProfilePage = () => {
 
   useEffect(() => {
     if (!user) {
-      getUser();
+      getUser().then(() => {
+        if (!useUserStore.getState().isAuth && !useUserStore.getState().user) {
+          router.push("/login?redirect=/profile");
+        }
+      });
     }
-  }, [user]);
+  }, [user, getUser, router]);
 
   if (!user) {
     return <LoadingPage />;
@@ -92,13 +96,13 @@ const ProfilePage = () => {
       </div>
 
       <div className="border-t-2 border-black/15 dark:border-white/15 pt-10">
-        <h2 className="text-3xl mb-8 text-neutral-900 dark:text-white">Liked Blogs ({user.likedBlogs.length})</h2>
+        <h2 className="text-3xl mb-8 text-neutral-900 dark:text-white">Liked Blogs ({(user.likedBlogs || []).length})</h2>
 
         <div className="space-y-4">
-          {user.likedBlogs.length === 0 ? (
+          {(user.likedBlogs || []).length === 0 ? (
             <p className="text-neutral-500">No Blogs Liked.</p>
           ) : (
-            user.likedBlogs.map((blog, i) => (
+            (user.likedBlogs || []).map((blog, i) => (
               <div key={blog._id} className="flex gap-6 border-b-2 border-black/15 dark:border-white/15 pb-3 cursor-target">
                 <span className="opacity-40">{String(i + 1).padStart(2, "0")}</span>
                 <span onClick={() => router.push(`/blogs/${blog.slug}`)} className="text-xl hover:text-[var(--accent)] transition-colors">
@@ -111,13 +115,13 @@ const ProfilePage = () => {
       </div>
 
       <div className="border-t-2 border-black/15 dark:border-white/15 pt-10">
-        <h2 className="text-3xl mb-8 text-neutral-900 dark:text-white">Events ({user.registeredEvents.length})</h2>
+        <h2 className="text-3xl mb-8 text-neutral-900 dark:text-white">Events ({(user.registeredEvents || []).length})</h2>
 
         <div className="space-y-4">
-          {user.registeredEvents.length === 0 ? (
+          {(user.registeredEvents || []).length === 0 ? (
             <p className="text-neutral-500">No registrations.</p>
           ) : (
-            user.registeredEvents.map((event, i) => (
+            (user.registeredEvents || []).map((event, i) => (
               <div key={event._id} className="flex gap-6 border-b-2 border-black/15 dark:border-white/15 pb-3 cursor-target">
                 <span className="opacity-40">{String(i + 1).padStart(2, "0")}</span>
                 <span onClick={() => router.push(`/events/${event.slug}`)} className="text-xl hover:text-[var(--accent)] transition-colors">

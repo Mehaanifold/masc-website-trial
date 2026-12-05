@@ -9,6 +9,7 @@ import Cookie from "js-cookie";
 import { toasty } from "@/components/ToastProvider";
 import { useRouter } from "next/navigation";
 import { useLoadingStore } from "@/store/loading";
+import { useUserStore } from "@/store/user";
 import Link from "next/link";
 
 const RegisterPage = () => {
@@ -34,6 +35,7 @@ const RegisterPage = () => {
 
   const router = useRouter();
   const { loading, setLoading } = useLoadingStore();
+  const { setUser, setAuth } = useUserStore();
 
   const fieldVariants: Variants = {
     hidden: { opacity: 0, y: 20 },
@@ -59,6 +61,10 @@ const RegisterPage = () => {
       const { data } = await axiosInstance.post("/auth/register", registerData, { withCredentials: true });
 
       Cookie.set("jwt", data.token, { expires: 1, sameSite: "lax" });
+      if (data?.user) {
+        setUser(data.user);
+      }
+      setAuth(true);
       router.push("/profile");
     } catch (error: any) {
       if (error?.response?.data?.errors?.length > 0) {

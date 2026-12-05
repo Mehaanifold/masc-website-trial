@@ -101,18 +101,17 @@ const TargetCursor = ({
     const setDotY = gsap.quickSetter(dot, "y", "px");
 
     const mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
-    const pos = { x: mouse.x, y: mouse.y };
-    const dotPos = { x: mouse.x, y: mouse.y };
+    let hasMoved = false;
 
     const half = 14; // resting box half-size (28x28px resting square)
     const padding = 5; // padding when framing a target
 
     // Corner positions
     const cPos = [
-      { x: pos.x - half, y: pos.y - half },
-      { x: pos.x + half, y: pos.y - half },
-      { x: pos.x + half, y: pos.y + half },
-      { x: pos.x - half, y: pos.y + half },
+      { x: mouse.x - half, y: mouse.y - half },
+      { x: mouse.x + half, y: mouse.y - half },
+      { x: mouse.x + half, y: mouse.y + half },
+      { x: mouse.x - half, y: mouse.y + half },
     ];
 
     let activeTarget: HTMLElement | null = null;
@@ -154,6 +153,18 @@ const TargetCursor = ({
     const handleMouseMove = (e: MouseEvent) => {
       mouse.x = e.clientX;
       mouse.y = e.clientY;
+      // Keep the center dot locked 1:1 to the pointer with zero lag
+      setDotX(mouse.x);
+      setDotY(mouse.y);
+
+      if (!hasMoved) {
+        hasMoved = true;
+        cPos[0] = { x: mouse.x - half, y: mouse.y - half };
+        cPos[1] = { x: mouse.x + half, y: mouse.y - half };
+        cPos[2] = { x: mouse.x + half, y: mouse.y + half };
+        cPos[3] = { x: mouse.x - half, y: mouse.y + half };
+      }
+
       evaluateTargetDarkness(e.target as Element | null);
     };
 
@@ -222,15 +233,8 @@ const TargetCursor = ({
 
     let rafId: number;
     const ticker = () => {
-      // Smooth lerp for resting mouse position
-      pos.x += (mouse.x - pos.x) * 0.35;
-      pos.y += (mouse.y - pos.y) * 0.35;
-
-      // Smooth lerp for center dot
-      dotPos.x += (mouse.x - dotPos.x) * 0.45;
-      dotPos.y += (mouse.y - dotPos.y) * 0.45;
-      setDotX(dotPos.x);
-      setDotY(dotPos.y);
+      setDotX(mouse.x);
+      setDotY(mouse.y);
 
       // Calculate target destinations for each corner
       const dest: { x: number; y: number }[] = [];
@@ -249,14 +253,14 @@ const TargetCursor = ({
           gsap.to(corners, { borderColor: normalColor, duration: 0.25 });
           gsap.to(dot, { backgroundColor: normalColor, scale: 1, duration: 0.25 });
         }
-        dest[0] = { x: pos.x - half, y: pos.y - half };
-        dest[1] = { x: pos.x + half, y: pos.y - half };
-        dest[2] = { x: pos.x + half, y: pos.y + half };
-        dest[3] = { x: pos.x - half, y: pos.y + half };
+        dest[0] = { x: mouse.x - half, y: mouse.y - half };
+        dest[1] = { x: mouse.x + half, y: mouse.y - half };
+        dest[2] = { x: mouse.x + half, y: mouse.y + half };
+        dest[3] = { x: mouse.x - half, y: mouse.y + half };
       }
 
-      // Smooth corner lerp towards destination
-      const speed = activeTarget ? 0.28 : 0.38;
+      // Single-stage snappy corner lerp (no double-lerp lag)
+      const speed = activeTarget ? 0.42 : 0.72;
       for (let i = 0; i < 4; i++) {
         cPos[i].x += (dest[i].x - cPos[i].x) * speed;
         cPos[i].y += (dest[i].y - cPos[i].y) * speed;
