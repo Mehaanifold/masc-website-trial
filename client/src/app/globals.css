@@ -248,6 +248,185 @@ ul, ol {
   list-style: none;
 }
 
+/* MASC Blog Editor & Reader (Quill Snow Theme Adaptation + Pasted Content Normalization) */
+.masc-blog-editor .ql-toolbar.ql-snow {
+  border: none !important;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.15) !important;
+  padding: 0.625rem 0.75rem !important;
+}
+
+[data-theme="dark"] .masc-blog-editor .ql-toolbar.ql-snow,
+.dark .masc-blog-editor .ql-toolbar.ql-snow {
+  border-bottom-color: rgba(255, 255, 255, 0.15) !important;
+}
+
+.masc-blog-editor .ql-container.ql-snow,
+.masc-blog-content .ql-container.ql-snow {
+  border: none !important;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+  font-size: 1rem !important;
+  color: var(--foreground) !important;
+}
+
+.masc-blog-editor .ql-editor {
+  min-height: 320px;
+  padding: 1.25rem !important;
+  font-size: 1rem;
+  line-height: 1.75;
+  color: var(--foreground);
+}
+
+.masc-blog-content .ql-editor {
+  padding: 0 !important;
+  font-size: 1.05rem;
+  line-height: 1.8;
+  color: var(--foreground);
+}
+
+/* Normalize pasted inline styles from external websites so theme colors always work */
+.masc-blog-editor .ql-editor *:not(a):not(pre):not(code),
+.masc-blog-content .ql-editor *:not(a):not(pre):not(code) {
+  color: inherit !important;
+  background-color: transparent !important;
+  font-family: inherit !important;
+}
+
+.masc-blog-editor .ql-editor.ql-blank::before {
+  color: rgba(148, 163, 184, 0.7) !important;
+  font-style: normal !important;
+}
+
+.masc-blog-editor .ql-editor h1,
+.masc-blog-editor .ql-editor h2,
+.masc-blog-editor .ql-editor h3,
+.masc-blog-content .ql-editor h1,
+.masc-blog-content .ql-editor h2,
+.masc-blog-content .ql-editor h3 {
+  font-family: var(--font-orbitron), sans-serif !important;
+  font-weight: 700;
+  line-height: 1.3;
+  margin-top: 1.5em;
+  margin-bottom: 0.6em;
+  letter-spacing: -0.01em;
+}
+
+.masc-blog-editor .ql-editor h1,
+.masc-blog-content .ql-editor h1 { font-size: 1.75rem; }
+.masc-blog-editor .ql-editor h2,
+.masc-blog-content .ql-editor h2 { font-size: 1.4rem; }
+.masc-blog-editor .ql-editor h3,
+.masc-blog-content .ql-editor h3 { font-size: 1.15rem; }
+
+.masc-blog-editor .ql-editor p,
+.masc-blog-content .ql-editor p {
+  margin-bottom: 1em;
+}
+
+.masc-blog-editor .ql-editor a,
+.masc-blog-content .ql-editor a {
+  color: var(--accent-text) !important;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.masc-blog-editor .ql-editor ul,
+.masc-blog-content .ql-editor ul {
+  list-style: disc !important;
+  padding-left: 1.5rem !important;
+  margin-bottom: 1em;
+}
+
+.masc-blog-editor .ql-editor ol,
+.masc-blog-content .ql-editor ol {
+  list-style: decimal !important;
+  padding-left: 1.5rem !important;
+  margin-bottom: 1em;
+}
+
+.masc-blog-editor .ql-editor li[data-list="bullet"],
+.masc-blog-content .ql-editor li[data-list="bullet"] {
+  list-style-type: disc !important;
+}
+
+.masc-blog-editor .ql-editor li[data-list="ordered"],
+.masc-blog-content .ql-editor li[data-list="ordered"] {
+  list-style-type: decimal !important;
+}
+
+.masc-blog-editor .ql-editor blockquote,
+.masc-blog-content .ql-editor blockquote {
+  border-left: 3px solid var(--accent) !important;
+  background-color: var(--accent-muted) !important;
+  padding: 0.75rem 1rem !important;
+  margin: 1.25rem 0 !important;
+  border-radius: 0 4px 4px 0;
+  font-style: italic;
+}
+
+.masc-blog-editor .ql-editor pre.ql-syntax,
+.masc-blog-content .ql-editor pre.ql-syntax,
+.masc-blog-editor .ql-editor pre,
+.masc-blog-content .ql-editor pre {
+  background-color: #0b1120 !important;
+  color: #e2e8f0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 4px;
+  padding: 0.875rem 1rem !important;
+  margin: 1.25rem 0 !important;
+  overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+  font-size: 0.875rem;
+}
+
+.masc-blog-editor .ql-editor img,
+.masc-blog-content .ql-editor img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 4px;
+  margin: 1.25rem auto;
+  display: block;
+}
+
+/* Dark mode toolbar icons and picker dropdowns */
+[data-theme="dark"] .masc-blog-editor .ql-snow .ql-stroke,
+.dark .masc-blog-editor .ql-snow .ql-stroke {
+  stroke: #cbd5e1 !important;
+}
+
+[data-theme="dark"] .masc-blog-editor .ql-snow .ql-fill,
+.dark .masc-blog-editor .ql-snow .ql-fill {
+  fill: #cbd5e1 !important;
+}
+
+[data-theme="dark"] .masc-blog-editor .ql-snow .ql-picker,
+.dark .masc-blog-editor .ql-snow .ql-picker {
+  color: #cbd5e1 !important;
+}
+
+[data-theme="dark"] .masc-blog-editor .ql-snow .ql-picker-options,
+.dark .masc-blog-editor .ql-snow .ql-picker-options {
+  background-color: #0b1020 !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+  color: #f8fafc !important;
+}
+
+.masc-blog-editor .ql-snow button:hover .ql-stroke,
+.masc-blog-editor .ql-snow button.ql-active .ql-stroke,
+.masc-blog-editor .ql-snow .ql-picker-label:hover .ql-stroke {
+  stroke: var(--accent) !important;
+}
+
+.masc-blog-editor .ql-snow button:hover .ql-fill,
+.masc-blog-editor .ql-snow button.ql-active .ql-fill {
+  fill: var(--accent) !important;
+}
+
+.masc-blog-editor .ql-snow .ql-picker-label:hover,
+.masc-blog-editor .ql-snow .ql-picker-item:hover,
+.masc-blog-editor .ql-snow .ql-picker-item.ql-selected {
+  color: var(--accent) !important;
+}
+
 /* Hide default cursor completely when custom cursor is active */
 html.custom-cursor-active,
 html.custom-cursor-active *,

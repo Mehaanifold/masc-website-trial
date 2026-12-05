@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { BlogEditor } from "./BlogEditor";
-import { BlogReadOnly } from "./BlogReadOnly";
 import axiosInstance from "@/services/axios";
 import { toasty } from "../ToastProvider";
 import { safeCopyToClipboard } from "@/lib/utils";
@@ -41,7 +40,6 @@ export default function BlogForm({ mode, initialData, blogId }: BlogFormProps) {
     slug: initialData?.slug ?? "",
   });
 
-  const [image, setImage] = useState<File | null>(null);
   const [preview, setPreview] = useState(initialData?.bannerUrl ?? "");
   const [uploadingImage, setUploadingImage] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -70,7 +68,6 @@ export default function BlogForm({ mode, initialData, blogId }: BlogFormProps) {
       URL.revokeObjectURL(preview);
     }
 
-    setImage(file);
     setPreview(URL.createObjectURL(file));
     updateField("bannerUrl", "");
 
@@ -83,40 +80,14 @@ export default function BlogForm({ mode, initialData, blogId }: BlogFormProps) {
 
       const { data } = await axiosInstance.post("/image-to-url", formData, { withCredentials: true });
 
-      console.log(data);
-
       updateField("bannerUrl", data.url);
+      setPreview(data.url);
 
       const copied = await safeCopyToClipboard(data.url);
       toasty(copied ? "Uploaded & copied to clipboard" : "Uploaded successfully!");
-    } catch (error: any) {
-      toasty(error.response?.data?.message ?? "Upload failed");
-    } finally {
-      setUploadingImage(false);
-    }
-  };
-
-  const handleImageUpload = async () => {
-    if (!image) {
-      toasty("Select an image first");
-      return;
-    }
-
-    try {
-      setUploadingImage(true);
-
-      const formData = new FormData();
-      formData.append("image", image);
-      formData.append("path", "blogs");
-
-      const { data } = await axiosInstance.post("/image-to-url", formData, { withCredentials: true });
-
-      updateField("bannerUrl", data.url);
-
-      const copied = await safeCopyToClipboard(data.url);
-      toasty(copied ? "Uploaded & copied to clipboard" : "Uploaded successfully!");
-    } catch (error: any) {
-      toasty(error.response?.data?.message ?? "Upload failed");
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { message?: string } } };
+      toasty(err.response?.data?.message ?? "Upload failed");
     } finally {
       setUploadingImage(false);
     }
@@ -124,7 +95,7 @@ export default function BlogForm({ mode, initialData, blogId }: BlogFormProps) {
 
   const handleSubmit = async () => {
     if (!blogContent.bannerUrl) {
-      toasty("Upload a banner image first");
+      toasty("Upload or paste a banner image URL first");
       return;
     }
 
@@ -134,18 +105,21 @@ export default function BlogForm({ mode, initialData, blogId }: BlogFormProps) {
       const response =
         mode === "create"
           ? await axiosInstance.post("/blogs", blogContent, {
-            withCredentials: true,
-          })
+              withCredentials: true,
+            })
           : await axiosInstance.patch(`/blogs/${blogId}`, blogContent, { withCredentials: true });
 
+      toasty(mode === "create" ? "Blog published!" : "Blog updated!");
       router.push(`/blogs/${response.data.blog.slug}`);
-    } catch (error: any) {
-      toasty(error.response.data.message);
-      if (error.response.data.errors.length > 0) {
-        return error.response.data.errors.map((err: { path: string; message: string }) =>
-          toasty(`${err.path}, ${err.message}`),
-        );
+    } catch (error: unknown) {
+      const err = error as {
+        response?: { data?: { message?: string; errors?: { path: string; message: string }[] } };
+      };
+      if (err.response?.data?.errors && err.response.data.errors.length > 0) {
+        err.response.data.errors.forEach((e) => toasty(`${e.path}, ${e.message}`));
+        return;
       }
+      toasty(err.response?.data?.message ?? "Failed to save blog");
     } finally {
       setLoading(false);
     }
@@ -162,9 +136,9 @@ export default function BlogForm({ mode, initialData, blogId }: BlogFormProps) {
       });
 
       return data.url;
-    } catch (error: any) {
-      toasty(error.response?.data?.message ?? "Image upload failed");
-
+    } catch (error: unknown) {
+      const err = error as { response?: { data?: { message?: string } } };
+      toasty(err.response?.data?.message ?? "Image upload failed");
       throw error;
     }
   };
@@ -177,79 +151,107 @@ export default function BlogForm({ mode, initialData, blogId }: BlogFormProps) {
     return <NotFound />;
   }
 
-  return (
-    <div className="mx-auto mt-10 w-full max-w-5xl space-y-8">
-      <header className="flex items-end justify-between gap-6 border-b-2 border-black pb-6">
-        <div>
-          <p className="mb-2 text-[10px] uppercase tracking-[0.3em]">MASC / BLOG</p>
+  const inputBaseClass =
+    "w-full bg-transparent border-b-2 border-black/20 dark:border-white/20 focus:border-[var(--accent)] py-1.5 outline-none text-neutral-900 dark:text-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500 transition-colors";
 
-          <p className="text-sm">{mode === "create" ? "Share something worth knowing." : "Update your article."}</p>
+  const labelBaseClass = "mb-2 block text-xs uppercase tracking-widest text-neutral-600 dark:text-neutral-400 font-display";
+
+  return (
+    <div className="mx-auto mt-6 w-full max-w-5xl space-y-8 text-neutral-900 dark:text-white">
+      <header className="flex items-end justify-between gap-6 border-b border-black/15 dark:border-white/15 pb-6">
+        <div>
+          <p className="mb-2 text-[10px] uppercase tracking-[0.3em] text-neutral-500 dark:text-neutral-400 font-mono">
+            MASC / BLOG
+          </p>
+
+          <h1 className="text-2xl md:text-3xl font-display font-bold uppercase tracking-tight text-neutral-900 dark:text-white">
+            {mode === "create" ? "Create New Blog" : "Edit Blog"}
+          </h1>
+
+          <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
+            {mode === "create" ? "Share something worth knowing." : "Update your article."}
+          </p>
         </div>
       </header>
 
-      <section className="space-y-5">
+      <section className="space-y-6">
         <div>
-          <label className="mb-2 block text-xs uppercase tracking-widest">Title</label>
+          <label className={labelBaseClass}>Title</label>
 
           <input
             value={blogContent.title}
             onChange={(event) => updateField("title", event.target.value)}
             placeholder="Enter your blog title..."
-            className="w-full border-b-2 border-black py-1 text-2xl outline-none"
+            className={`${inputBaseClass} text-xl md:text-2xl font-display`}
           />
         </div>
 
-        {/* WRITTEN BY  */}
+        {/* WRITTEN BY */}
         <div>
-          <label className="mb-2 block text-xs uppercase tracking-widest">Written By</label>
+          <label className={labelBaseClass}>Written By</label>
 
           <input
             value={blogContent.writtenBy}
             onChange={(event) => updateField("writtenBy", event.target.value)}
             placeholder="Enter Author Name..."
-            className="w-full border-b-2 border-black py-1 text-lg outline-none"
+            className={`${inputBaseClass} text-base md:text-lg`}
           />
         </div>
 
-        {/* DESCRIPTION  */}
+        {/* DESCRIPTION */}
         <div>
-          <label className="mb-2 block text-xs uppercase tracking-widest">Description</label>
+          <label className={labelBaseClass}>Description</label>
 
           <textarea
+            rows={3}
             value={blogContent.description}
             onChange={(event) => updateField("description", event.target.value)}
             placeholder="Enter your blog description..."
-            className="w-full border-b-2 border-black py-1 text-lg outline-none"
+            className={`${inputBaseClass} text-base md:text-lg resize-y`}
           />
         </div>
 
-        <div className="space-y-4 border-b-2 border-black pb-5">
-          <label className="block text-xs uppercase tracking-widest">Banner Image</label>
+        {/* BANNER IMAGE */}
+        <div className="space-y-4 border-b border-black/15 dark:border-white/15 pb-6">
+          <label className={labelBaseClass}>Banner Image</label>
 
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <input
               type="file"
               accept="image/*"
               onChange={handleImageChange}
-              className="w-full flex-1 cursor-pointer text-sm"
+              disabled={uploadingImage}
+              className="w-full flex-1 cursor-pointer text-sm text-neutral-700 dark:text-neutral-300 file:mr-4 file:py-1.5 file:px-4 file:rounded-sm file:border file:border-black/20 dark:file:border-white/20 file:text-xs file:font-display file:uppercase file:tracking-wider file:bg-black/5 dark:file:bg-white/10 file:text-neutral-900 dark:file:text-white hover:file:border-[var(--accent)]"
             />
+            {uploadingImage && (
+              <span className="text-xs font-mono uppercase tracking-wider text-[var(--accent-text)]">
+                Uploading...
+              </span>
+            )}
           </div>
+
           <input
-            name="banner"
+            name="bannerUrl"
             placeholder="Paste Banner URL here"
             value={blogContent.bannerUrl}
-            onChange={(e) =>
-              setBlogContent((p) => ({
-                ...p,
-                banner: e.target.value,
-              }))
-            }
-            className="cursor-target w-full mt-4 bg-transparent border-0 border-b-2 border-black outline-none text-lg font-bold"
+            onChange={(e) => {
+              const val = e.target.value;
+              updateField("bannerUrl", val);
+              setPreview(val);
+            }}
+            className={`${inputBaseClass} text-sm md:text-base font-mono`}
           />
 
           {preview && (
-            <div className="overflow-hidden border border-black">
-              <img src={preview} alt="Banner preview" className="h-64 w-full object-cover" />
+            <div className="overflow-hidden rounded-sm border border-black/15 dark:border-white/15 bg-black/5 dark:bg-white/5">
+              <img
+                src={preview}
+                onError={(e) => {
+                  (e.currentTarget as HTMLImageElement).src = "/hero-cosmos.jpeg";
+                }}
+                alt="Banner preview"
+                className="h-64 w-full object-cover"
+              />
             </div>
           )}
         </div>
@@ -257,34 +259,36 @@ export default function BlogForm({ mode, initialData, blogId }: BlogFormProps) {
 
       <section>
         <div className="mb-3 flex items-center justify-between">
-          <label className="text-xs uppercase tracking-widest">Content</label>
+          <label className={labelBaseClass}>Content</label>
 
-          <span className="text-[10px] uppercase tracking-widest text-slate-700">Rich Text</span>
+          <span className="text-[10px] font-mono uppercase tracking-widest text-neutral-500 dark:text-neutral-400">
+            Rich Text
+          </span>
         </div>
 
-        <div className="relative border border-black p-2">
-          {mode === "create" || "update" ? (
-            <BlogEditor
-              value={blogContent.content}
-              onChange={(value) => updateField("content", value)}
-              onImageUpload={handleRichTextImageUpload}
-            />
-          ) : (
-            <BlogReadOnly value={blogContent.content} />
-          )}
+        <div className="masc-blog-editor relative rounded-sm border border-black/20 dark:border-white/20 bg-white/70 dark:bg-[#040816]/80">
+          <BlogEditor
+            value={blogContent.content}
+            onChange={(value) => updateField("content", value)}
+            onImageUpload={handleRichTextImageUpload}
+          />
         </div>
       </section>
 
-      <div className="flex items-center justify-between border-t-2 border-black pt-6 text-black">
-        <button type="button" onClick={() => router.back()} className="cursor-target text-sm">
+      <div className="flex items-center justify-between border-t border-black/15 dark:border-white/15 pt-6">
+        <button
+          type="button"
+          onClick={() => router.back()}
+          className="cursor-target px-4 py-2 text-xs md:text-sm uppercase font-display tracking-wider text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white transition-colors"
+        >
           Cancel
         </button>
 
         <button
           type="button"
           onClick={handleSubmit}
-          disabled={loading || !blogContent.bannerUrl}
-          className="cursor-target border-y-2 border-black p-2 text-sm transition disabled:opacity-40"
+          disabled={loading || uploadingImage || !blogContent.bannerUrl}
+          className="cursor-target border border-black/20 dark:border-white/20 hover:border-[var(--accent)] hover:shadow-[var(--btn-glow)] px-6 py-2.5 text-xs md:text-sm uppercase font-display tracking-wider text-neutral-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/5 rounded-sm transition-all disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {loading ? "Saving..." : mode === "create" ? "Publish Blog" : "Save Changes"}
         </button>

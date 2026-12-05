@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import ReactQuill from "react-quill-new";
 import "react-quill-new/dist/quill.snow.css";
 
@@ -17,6 +17,41 @@ export function BlogEditor({ value, onChange, onImageUpload, placeholder = "Writ
   const [imageDialog, setImageDialog] = useState(false);
   const [imageUrl, setImageUrl] = useState("");
   const [uploading, setUploading] = useState(false);
+
+  // Clean pasted external website styles (inline colors, backgrounds, fonts, sizes)
+  // so pasted articles seamlessly inherit MASC light/dark theme styling.
+  useEffect(() => {
+    const editor = quillRef.current?.getEditor();
+    if (!editor) return;
+
+    const clipboard = editor.getModule("clipboard") as {
+      addMatcher?: (
+        selector: number | string,
+        matcher: (node: Node, delta: { ops: Array<{ attributes?: Record<string, unknown> }> }) => unknown,
+      ) => void;
+    };
+
+    if (!clipboard?.addMatcher) return;
+
+    const stripExternalStyles = (
+      _node: Node,
+      delta: { ops: Array<{ attributes?: Record<string, unknown> }> },
+    ) => {
+      if (Array.isArray(delta?.ops)) {
+        for (const op of delta.ops) {
+          if (op.attributes) {
+            delete op.attributes.color;
+            delete op.attributes.background;
+            delete op.attributes.font;
+            delete op.attributes.size;
+          }
+        }
+      }
+      return delta;
+    };
+
+    clipboard.addMatcher(Node.ELEMENT_NODE, stripExternalStyles);
+  }, []);
 
   const insertImage = (url: string) => {
     const editor = quillRef.current?.getEditor();
@@ -53,7 +88,7 @@ export function BlogEditor({ value, onChange, onImageUpload, placeholder = "Writ
         const url = await onImageUpload(file);
 
         insertImage(url);
-      } catch (error  : any) {
+      } catch (error: unknown) {
         console.error("Image upload failed:", error);
       } finally {
         setUploading(false);
@@ -63,22 +98,28 @@ export function BlogEditor({ value, onChange, onImageUpload, placeholder = "Writ
     input.click();
   };
 
-  const modules = {
-    toolbar: {
-      container: [
-        [{ header: [1, 2, 3, false] }],
-        ["bold", "italic", "underline"],
-        [{ list: "ordered" }, { list: "bullet" }],
-        ["blockquote", "code-block"],
-        ["link", "image"],
-        [{ align: [] }],
-        ["clean"],
-      ],
-      handlers: {
-        image: () => setImageDialog(true),
+  const modules = useMemo(
+    () => ({
+      toolbar: {
+        container: [
+          [{ header: [1, 2, 3, false] }],
+          ["bold", "italic", "underline"],
+          [{ list: "ordered" }, { list: "bullet" }],
+          ["blockquote", "code-block"],
+          ["link", "image"],
+          [{ align: [] }],
+          ["clean"],
+        ],
+        handlers: {
+          image: () => setImageDialog(true),
+        },
       },
-    },
-  };
+      clipboard: {
+        matchVisual: false,
+      },
+    }),
+    [],
+  );
 
   return (
     <>
@@ -92,9 +133,9 @@ export function BlogEditor({ value, onChange, onImageUpload, placeholder = "Writ
       />
 
       {imageDialog && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
-            <h2 className="mb-5 text-lg font-semibold">Insert Image</h2>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-4">
+          <div className="w-full max-w-md rounded-md border border-black/15 dark:border-white/15 bg-white dark:bg-[#0b1020] text-neutral-900 dark:text-white p-6 shadow-xl">
+            <h2 className="mb-5 text-lg font-display font-semibold uppercase tracking-wide">Insert Image</h2>
 
             <div className="space-y-3">
               {/* Upload */}
@@ -102,15 +143,15 @@ export function BlogEditor({ value, onChange, onImageUpload, placeholder = "Writ
                 type="button"
                 onClick={handleImageUpload}
                 disabled={uploading}
-                className="w-full rounded-lg border p-4 text-left transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+                className="w-full rounded-sm border border-black/15 dark:border-white/15 p-4 text-left transition hover:bg-black/5 dark:hover:bg-white/5 hover:border-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <p className="font-medium">{uploading ? "Uploading..." : "Upload Image"}</p>
 
-                <p className="text-sm text-gray-500">Choose an image from your device</p>
+                <p className="text-sm text-neutral-500 dark:text-neutral-400">Choose an image from your device</p>
               </button>
 
               {/* URL */}
-              <div className="rounded-lg border p-4">
+              <div className="rounded-sm border border-black/15 dark:border-white/15 p-4">
                 <p className="mb-2 font-medium">Insert from URL</p>
 
                 <input
@@ -123,14 +164,14 @@ export function BlogEditor({ value, onChange, onImageUpload, placeholder = "Writ
                     }
                   }}
                   placeholder="https://example.com/image.jpg"
-                  className="w-full rounded-lg border px-3 py-2 outline-none focus:ring-2"
+                  className="w-full rounded-sm border border-black/20 dark:border-white/20 bg-transparent px-3 py-2 text-neutral-900 dark:text-white placeholder:text-neutral-400 dark:placeholder:text-neutral-500 outline-none focus:border-[var(--accent)]"
                 />
 
                 <button
                   type="button"
                   onClick={handleImageUrl}
                   disabled={!imageUrl.trim()}
-                  className="mt-3 rounded-lg bg-black px-4 py-2 text-sm text-white disabled:cursor-not-allowed disabled:opacity-50"
+                  className="mt-3 rounded-sm border border-black/20 dark:border-white/20 bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 px-4 py-2 text-xs font-display uppercase tracking-wider disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Insert Image
                 </button>
@@ -143,7 +184,7 @@ export function BlogEditor({ value, onChange, onImageUpload, placeholder = "Writ
                   setImageDialog(false);
                   setImageUrl("");
                 }}
-                className="w-full py-2 text-sm text-gray-500 hover:text-gray-700"
+                className="w-full py-2 text-sm text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white"
               >
                 Cancel
               </button>
