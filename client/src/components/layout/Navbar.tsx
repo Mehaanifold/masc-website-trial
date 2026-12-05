@@ -18,8 +18,7 @@ import { IoMdAdd } from "react-icons/io";
 import { useRouter } from "next/navigation";
 
 import { useUserStore } from "@/store/user";
-import { EventType } from "@/app/events/create/page";
-import axiosInstance from "@/services/axios";
+import { fetchHeroNotificationItem, HeroNotificationItem } from "@/lib/heroNotification";
 import { useCoverStore } from "@/store/cover";
 import { useThemeStore } from "@/store/theme";
 import { useTelescopeSpotlightStore } from "@/store/telescope";
@@ -39,7 +38,7 @@ const Navbar = () => {
   const { spotlightTarget } = useTelescopeSpotlightStore();
   const isLight = theme === "light";
 
-  const [event, setEvent] = useState<EventType | null>(null);
+  const [notificationItem, setNotificationItem] = useState<HeroNotificationItem | null>(null);
   const { hovered, setHovered } = useCoverStore();
   const [scrolled, setScrolled] = useState(false);
 
@@ -74,16 +73,18 @@ const Navbar = () => {
   }, []);
 
   useEffect(() => {
-    const fetchUpcomingEvent = async () => {
-      try {
-        const { data } = await axiosInstance.get("/events/latest", { withCredentials: true });
-        setEvent(data.event);
-      } catch (err) {
-        // Silently handle
+    let active = true;
+    const loadNotification = async () => {
+      const nextItem = await fetchHeroNotificationItem();
+      if (active) {
+        setNotificationItem(nextItem);
       }
     };
 
-    fetchUpcomingEvent();
+    loadNotification();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleNav = async (nav: string) => {
@@ -402,44 +403,81 @@ const Navbar = () => {
             </button>
 
             {/* BOTTOM NOTIFICATION */}
-            {event && (
+            {notificationItem && (
               <div
                 onClick={() => {
                   setOpen(false);
-                  router.push(`/events/${event.slug}`);
+                  router.push(notificationItem.href);
                 }}
-                className={`cursor-pointer flex flex-row gap-x-3 justify-start items-center border rounded-md p-3 mt-auto ${
-                  isLight
+                style={
+                  notificationItem.kind === "blogOfMonth" && !isLight
+                    ? {
+                        backgroundImage:
+                          "linear-gradient(135deg, rgba(232, 184, 75, 0.12), rgba(2, 5, 18, 0.9))",
+                      }
+                    : undefined
+                }
+                className={`cursor-pointer flex flex-row gap-x-3 justify-start items-center border rounded-md p-3 mt-auto transition-colors ${
+                  notificationItem.kind === "blogOfMonth"
+                    ? isLight
+                      ? "border-[var(--feature-line)] bg-[#F8F1DF]"
+                      : "border-[var(--feature-line)] bg-[#020512]/90"
+                    : isLight
                     ? "border-black/20 bg-neutral-100"
                     : "border-white/15 bg-black/60"
                 }`}
               >
                 <div
                   className={`h-14 w-14 shrink-0 overflow-hidden rounded ${
-                    isLight ? "bg-neutral-200 border border-black/20" : "bg-neutral-900 border border-white/10"
+                    notificationItem.kind === "blogOfMonth"
+                      ? isLight
+                        ? "bg-[#efe5c9] border border-[var(--feature-line)]"
+                        : "bg-neutral-900 border border-[var(--feature-line)]"
+                      : isLight
+                      ? "bg-neutral-200 border border-black/20"
+                      : "bg-neutral-900 border border-white/10"
                   }`}
                 >
                   <img
-                    src={event.banner || "/hero-cosmos.jpeg"}
+                    src={notificationItem.banner || "/hero-cosmos.jpeg"}
                     onError={(e) => {
                       (e.currentTarget as HTMLImageElement).src = "/hero-cosmos.jpeg";
                     }}
                     className="h-full w-full object-cover"
-                    alt={event.title}
+                    alt={notificationItem.title}
                   />
                 </div>
                 <div className="flex flex-col justify-center overflow-hidden">
                   <span
                     className="text-[10px] uppercase tracking-widest font-display font-bold"
-                    style={{ color: "var(--accent-text)" }}
+                    style={{
+                      color:
+                        notificationItem.kind === "blogOfMonth"
+                          ? "var(--feature-text)"
+                          : "var(--accent-text)",
+                    }}
                   >
-                    Upcoming
+                    {notificationItem.kind === "blogOfMonth" ? "★ Blog Of The Month" : "Upcoming"}
                   </span>
-                  <span className={`text-xs font-medium font-display truncate ${isLight ? "text-neutral-900" : "text-white"}`}>
-                    {event.title}
+                  <span
+                    className={`text-xs font-medium font-display truncate ${
+                      isLight ? "text-neutral-900" : "text-white"
+                    }`}
+                  >
+                    {notificationItem.title}
                   </span>
-                  <span className={`text-[10px] font-mono mt-0.5 ${isLight ? "text-neutral-600" : "text-neutral-400"}`}>
-                    {event.date}
+                  <span
+                    className={`text-[10px] font-mono mt-0.5 ${
+                      notificationItem.kind === "blogOfMonth"
+                        ? isLight
+                          ? "text-[#6b4f12]"
+                          : "text-neutral-300"
+                        : isLight
+                        ? "text-neutral-600"
+                        : "text-neutral-400"
+                    }`}
+                  >
+                    {notificationItem.subtitle}
                   </span>
                 </div>
               </div>
