@@ -4,8 +4,13 @@ import React, { useState, useEffect, useRef } from "react";
 import { motion, useMotionValue, useSpring } from "motion/react";
 import { useCoverStore } from "@/store/cover";
 import { useThemeStore } from "@/store/theme";
-import { setTelescopeAngleDeg } from "@/store/telescope";
+import { setTelescopeAngleDeg, useTelescopeSpotlightStore } from "@/store/telescope";
 import { MascBirthdayEasterEgg } from "./MascBirthdayEasterEgg";
+
+const IDLE_SPOTLIGHT_DELAY_MS = 12000;
+const SPOTLIGHT_COOLDOWN_MS = 35000;
+const SPOTLIGHT_STEP_MS = 650;
+const SPOTLIGHT_TARGETS = ["events", "blogs", "register", "menu"] as const;
 
 export const MascTelescopeLogo = () => {
   const { setHovered } = useCoverStore();
@@ -33,34 +38,65 @@ export const MascTelescopeLogo = () => {
 
   useEffect(() => {
     let isInteracting = false;
+    let isSpotlighting = false;
+    let lastActivityAt = Date.now();
+    let lastSpotlightAt = 0;
+    const spotlightTimers: ReturnType<typeof setTimeout>[] = [];
+    const { setSpotlightTarget } = useTelescopeSpotlightStore.getState();
 
-    const setTargetFromCoords = (clientX: number, clientY: number) => {
+    const getPivotCoords = () => {
       const opticEl = document.getElementById("masc-telescope-optic");
-      let pivotX = 0;
-      let pivotY = 0;
-
       if (opticEl) {
         const oRect = opticEl.getBoundingClientRect();
-        pivotX = oRect.left + oRect.width * 0.5;
-        pivotY = oRect.top + oRect.height * 0.475;
-      } else if (containerRef.current) {
-        const rect = containerRef.current.getBoundingClientRect();
-        pivotX = rect.left + rect.width / 2;
-        pivotY = rect.top + rect.height * 0.44;
-      } else {
-        return;
+        return {
+          pivotX: oRect.left + oRect.width * 0.5,
+          pivotY: oRect.top + oRect.height * 0.475,
+        };
       }
+      if (containerRef.current) {
+        const rect = containerRef.current.getBoundingClientRect();
+        return {
+          pivotX: rect.left + rect.width / 2,
+          pivotY: rect.top + rect.height * 0.44,
+        };
+      }
+      return null;
+    };
 
-      const dx = clientX - pivotX;
-      const dy = clientY - pivotY;
-
+    const getAngleToCoords = (clientX: number, clientY: number) => {
+      const pivot = getPivotCoords();
+      if (!pivot) return null;
+      const dx = clientX - pivot.pivotX;
+      const dy = clientY - pivot.pivotY;
       let targetDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
-
       // Telescope observes the celestial hemisphere (angles between -175° and -5°)
       if (targetDeg > 0) {
         targetDeg = dx < 0 ? -175 : -5;
       }
+      return targetDeg;
+    };
 
+    const cancelSpotlight = () => {
+      while (spotlightTimers.length) {
+        const timer = spotlightTimers.pop();
+        if (timer) clearTimeout(timer);
+      }
+      if (isSpotlighting) {
+        isSpotlighting = false;
+        setSpotlightTarget(null);
+      }
+    };
+
+    const registerActivity = () => {
+      lastActivityAt = Date.now();
+      cancelSpotlight();
+    };
+
+    const setTargetFromCoords = (clientX: number, clientY: number) => {
+      const targetDeg = getAngleToCoords(clientX, clientY);
+      if (targetDeg === null) return;
+
+      registerActivity();
       isInteracting = true;
       angleMotion.set(targetDeg);
 
@@ -68,6 +104,53 @@ export const MascTelescopeLogo = () => {
       idleTimerRef.current = setTimeout(() => {
         isInteracting = false;
       }, 3500);
+    };
+
+    const startNavbarSpotlight = () => {
+      if (isSpotlighting || isInteracting) return;
+      if (window.scrollY > 180) return;
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+      const visibleTargets = SPOTLIGHT_TARGETS.map((name) => {
+        const el = document.querySelector<HTMLElement>(`[data-nav-spotlight="${name}"]`);
+        if (!el) return null;
+        const rect = el.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return null;
+        return {
+          name,
+          x: rect.left + rect.width / 2,
+          y: rect.top + rect.height / 2,
+        };
+      }).filter((item): item is { name: (typeof SPOTLIGHT_TARGETS)[number]; x: number; y: number } => Boolean(item));
+
+      if (visibleTargets.length === 0) return;
+
+      isSpotlighting = true;
+      lastSpotlightAt = Date.now();
+
+      visibleTargets.forEach((target, index) => {
+        const timer = setTimeout(() => {
+          const deg = getAngleToCoords(target.x, target.y);
+          if (deg !== null) {
+            angleMotion.set(deg);
+          }
+          setSpotlightTarget(target.name);
+        }, index * SPOTLIGHT_STEP_MS);
+        spotlightTimers.push(timer);
+      });
+
+      // Return to classic -142° constellation pointing after showing navbar options
+      const returnTimer = setTimeout(() => {
+        setSpotlightTarget(null);
+        angleMotion.set(-142);
+      }, visibleTargets.length * SPOTLIGHT_STEP_MS + 180);
+      spotlightTimers.push(returnTimer);
+
+      const resumeAmbientTimer = setTimeout(() => {
+        t = 0;
+        isSpotlighting = false;
+      }, visibleTargets.length * SPOTLIGHT_STEP_MS + 700);
+      spotlightTimers.push(resumeAmbientTimer);
     };
 
     const handleMouseMove = (e: MouseEvent) => {
@@ -83,13 +166,27 @@ export const MascTelescopeLogo = () => {
     window.addEventListener("mousemove", handleMouseMove, { passive: true });
     window.addEventListener("touchmove", handleTouch, { passive: true });
     window.addEventListener("touchstart", handleTouch, { passive: true });
+    window.addEventListener("scroll", registerActivity, { passive: true });
+    window.addEventListener("keydown", registerActivity, { passive: true });
+    window.addEventListener("pointerdown", registerActivity, { passive: true });
 
-    // Smooth autonomous celestial sweep when idle / on mobile screens
+    // Smooth autonomous celestial sweep when idle + periodic navbar spotlight tour
     let animId: number;
     let t = 0;
     const scanLoop = () => {
       t += 0.012;
-      if (!isInteracting) {
+      const now = Date.now();
+
+      if (
+        !isInteracting &&
+        !isSpotlighting &&
+        now - lastActivityAt >= IDLE_SPOTLIGHT_DELAY_MS &&
+        now - lastSpotlightAt >= SPOTLIGHT_COOLDOWN_MS
+      ) {
+        startNavbarSpotlight();
+      }
+
+      if (!isInteracting && !isSpotlighting) {
         // Serene, gentle breathing scan across the night sky (~ -154° to -130°)
         const ambientAngle = -142 + Math.sin(t * 0.7) * 12;
         angleMotion.set(ambientAngle);
@@ -100,10 +197,14 @@ export const MascTelescopeLogo = () => {
 
     return () => {
       cancelAnimationFrame(animId);
+      cancelSpotlight();
       if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
       window.removeEventListener("mousemove", handleMouseMove);
       window.removeEventListener("touchmove", handleTouch);
       window.removeEventListener("touchstart", handleTouch);
+      window.removeEventListener("scroll", registerActivity);
+      window.removeEventListener("keydown", registerActivity);
+      window.removeEventListener("pointerdown", registerActivity);
     };
   }, [angleMotion]);
 

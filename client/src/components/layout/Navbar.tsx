@@ -22,6 +22,7 @@ import { EventType } from "@/app/events/create/page";
 import axiosInstance from "@/services/axios";
 import { useCoverStore } from "@/store/cover";
 import { useThemeStore } from "@/store/theme";
+import { useTelescopeSpotlightStore } from "@/store/telescope";
 
 const Navbar = () => {
   const [open, setOpen] = useState(false);
@@ -35,6 +36,7 @@ const Navbar = () => {
 
   const { isAuth } = useUserStore();
   const { theme, toggleTheme, setTheme } = useThemeStore();
+  const { spotlightTarget } = useTelescopeSpotlightStore();
   const isLight = theme === "light";
 
   const [event, setEvent] = useState<EventType | null>(null);
@@ -203,12 +205,19 @@ const Navbar = () => {
 
             {navs.map((nav) => {
               const isActive = pathname === nav.path;
+              const navKey = nav.name.toLowerCase();
+              const isSpotlighted = spotlightTarget === navKey;
               return (
                 <span
                   onClick={() => handleNav(nav.path)}
                   key={nav.name}
-                  className={`relative flex flex-row justify-center items-center cursor-target group px-3 py-1 rounded-full transition-all duration-200 ${
-                    isActive
+                  data-nav-spotlight={navKey}
+                  className={`relative flex flex-row justify-center items-center cursor-target group px-3 py-1 rounded-full transition-all duration-300 ${
+                    isSpotlighted
+                      ? isLight
+                        ? "bg-[var(--accent)]/12 ring-1 ring-[var(--accent)]/60 scale-105"
+                        : "bg-sky-200/18 ring-1 ring-sky-200/60 shadow-[0_0_16px_rgba(186,230,253,0.45)] scale-105"
+                      : isActive
                       ? isLight
                         ? "bg-black/5"
                         : "bg-white/10"
@@ -216,8 +225,12 @@ const Navbar = () => {
                   }`}
                 >
                   <span
-                    className={`text-xs lowercase font-display transition-colors duration-200 ${
-                      isActive
+                    className={`text-xs lowercase font-display transition-colors duration-300 ${
+                      isSpotlighted
+                        ? isLight
+                          ? "text-[var(--accent)] font-bold"
+                          : "text-white font-bold"
+                        : isActive
                         ? "text-[var(--accent-text)] font-bold"
                         : isLight
                         ? "text-neutral-700 group-hover:text-black font-medium"
@@ -269,12 +282,19 @@ const Navbar = () => {
       {/* MOBILE HAMBURGER BUTTON */}
       <button
         type="button"
+        data-nav-spotlight="menu"
         onClick={() => setOpen((prev) => !prev)}
         onTouchEnd={(e) => {
           e.preventDefault();
           setOpen((prev) => !prev);
         }}
-        className="md:hidden flex flex-col justify-center items-end gap-1.5 size-11 p-2.5 rounded-sm cursor-pointer touch-manipulation focus:outline-none"
+        className={`md:hidden flex flex-col justify-center items-end gap-1.5 size-11 p-2.5 rounded-sm cursor-pointer touch-manipulation focus:outline-none transition-all duration-300 ${
+          spotlightTarget === "menu"
+            ? isLight
+              ? "ring-1 ring-[var(--accent)]/60 bg-[var(--accent)]/10 scale-105"
+              : "ring-1 ring-sky-200/60 bg-sky-200/15 shadow-[0_0_16px_rgba(186,230,253,0.45)] scale-105"
+            : ""
+        }`}
         aria-label="Toggle navigation menu"
         aria-expanded={open}
       >
