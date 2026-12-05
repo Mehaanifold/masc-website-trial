@@ -141,7 +141,7 @@ const Navbar = () => {
           >
             <svg
               className="h-9 w-9 overflow-visible"
-              viewBox="28 48 104 142"
+              viewBox="24 55 114 136"
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
             >
@@ -162,8 +162,8 @@ const Navbar = () => {
               />
               <circle cx="80" cy="146" r="3" fill="currentColor" />
 
-              {/* Telescope Optical Tube (classic -142 deg pose) */}
-              <g transform="rotate(-142 80 95)">
+              {/* Telescope Optical Tube (up-right ~-22 deg pose matching favicon.PNG) */}
+              <g transform="rotate(-22 80 95)">
                 <rect x="52" y="89" width="56" height="12" rx="1.5" fill="currentColor" />
                 <rect x="76" y="87" width="8" height="16" rx="2" fill="currentColor" />
                 <rect x="108" y="87" width="22" height="16" rx="2" fill="currentColor" />
