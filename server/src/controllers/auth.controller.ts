@@ -10,6 +10,16 @@ import type { AuthenticatedRequest } from "../middlewares/auth.middleware";
 import { hashPassword } from "../utils/bcrypt";
 import { isAdmin } from "../utils/roles";
 
+const getAuthCookieOptions = () => {
+  const isProd = process.env.STATUS !== "DEV";
+  return {
+    httpOnly: false,
+    secure: isProd,
+    sameSite: (isProd ? "none" : "lax") as "none" | "lax",
+    expires: new Date(Date.now() + 24 * 60 * 60 * 1000),
+  };
+};
+
 const registerController = asyncHandler(async (req: Request, res: Response) => {
   // let zod validate the payload
   const { moodleID, name, password, department, division, year } = registerSchema.parse(req.body);
@@ -26,12 +36,7 @@ const registerController = asyncHandler(async (req: Request, res: Response) => {
   const token = jwt.sign({ userID: user._id }, process.env.JWT_SECRET!, { expiresIn: "24hr" });
 
   // set token
-  res.cookie("jwt", token, {
-    httpOnly: false,
-    secure: true,
-    sameSite: "lax",
-    expires: new Date(Date.now() + 24 * 60 * 60 * 1000),
-  });
+  res.cookie("jwt", token, getAuthCookieOptions());
 
   // final response
   res.status(OK).json({ message: "user created successfully", user, success: true, token });
@@ -64,12 +69,7 @@ const loginController = asyncHandler(async (req: Request, res: Response) => {
   const token = jwt.sign({ userID: userExist._id }, process.env.JWT_SECRET!, { expiresIn: "24hr" });
 
   // set token
-  res.cookie("jwt", token, {
-    httpOnly: false,
-    secure: true,
-    sameSite: "lax",
-    expires: new Date(Date.now() + 24 * 60 * 60 * 1000),
-  });
+  res.cookie("jwt", token, getAuthCookieOptions());
 
   res.status(OK).json({ message: "user logged in", userExist, success: true, token });
 });

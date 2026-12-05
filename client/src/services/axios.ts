@@ -2,8 +2,12 @@ import axios from "axios";
 
 import Cookies from "js-cookie";
 
+const backendBaseUrl = (process.env.NEXT_PUBLIC_BACKENDURL || "http://localhost:8080")
+  .trim()
+  .replace(/\/+$/, "");
+
 const axiosInstance = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_BACKENDURL || "http://localhost:8080",
+  baseURL: backendBaseUrl,
   withCredentials: true,
 });
 

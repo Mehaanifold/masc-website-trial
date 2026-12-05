@@ -52,21 +52,21 @@ const LoginPage = () => {
 
       const { data } = await axiosInstance.post("/auth/login", loginData, { withCredentials: true });
 
-      Cookie.set("jwt", data.token);
+      Cookie.set("jwt", data.token, { expires: 1, sameSite: "lax" });
 
       setUser(data.userExist);
       setAuth(true);
 
-      if (redirectTo) {
-        return redirectTo === "/" || redirectTo === "/login" ? router.push("/profile") : router.push(redirectTo);
-      }
+      const target =
+        redirectTo && redirectTo !== "/" && redirectTo !== "/login" ? redirectTo : "/profile";
+      return router.push(target);
     } catch (error: any) {
-      toasty("Login Failed");
-      if (error.response.data.errors?.length > 0) {
+      if (error?.response?.data?.errors?.length > 0) {
         return error.response.data.errors.map((err: { path: string; message: string }) =>
           toasty(`${err.path}, ${err.message}`),
         );
       }
+      toasty(error?.response?.data?.message || "Login Failed");
       setAuth(false);
     } finally {
       setLoading(false);

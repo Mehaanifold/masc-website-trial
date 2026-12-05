@@ -58,7 +58,7 @@ const RegisterPage = () => {
 
       const { data } = await axiosInstance.post("/auth/register", registerData, { withCredentials: true });
 
-      Cookie.set("jwt", data.token);
+      Cookie.set("jwt", data.token, { expires: 1, sameSite: "lax" });
       router.push("/profile");
     } catch (error: any) {
       if (error?.response?.data?.errors?.length > 0) {
