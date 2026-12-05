@@ -139,14 +139,28 @@ const searchUsers = asyncHandler(async (req: AuthenticatedRequest, res: Response
   if (!isAdmin(adminUser.role)) throw new ApiError(UNAUTHORIZED, "unauthorized to perform this action");
 
   const escapedQuery = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const regex = new RegExp(escapedQuery, "i");
+  const containsRegex = new RegExp(escapedQuery, "i");
+  const lowerQ = q.toLowerCase();
 
-  const users = await User.find({
-    $or: [{ name: regex }, { moodleID: regex }],
+  const candidates = await User.find({
+    $or: [{ name: containsRegex }, { moodleID: containsRegex }],
   })
     .select("-password")
     .sort({ name: 1 })
-    .limit(10);
+    .limit(30);
+
+  // Rank prefix ("starting with") matches first, then word-start matches, then substring matches
+  const scoreMatch = (u: { name: string; moodleID: string }) => {
+    const nameLower = (u.name || "").toLowerCase();
+    const idLower = (u.moodleID || "").toLowerCase();
+    if (nameLower.startsWith(lowerQ) || idLower.startsWith(lowerQ)) return 0;
+    if (nameLower.split(/\s+/).some((part) => part.startsWith(lowerQ))) return 1;
+    return 2;
+  };
+
+  const users = [...candidates]
+    .sort((a, b) => scoreMatch(a) - scoreMatch(b) || a.name.localeCompare(b.name))
+    .slice(0, 12);
 
   res.status(OK).json({ message: "users fetched successfully", success: true, users });
 });

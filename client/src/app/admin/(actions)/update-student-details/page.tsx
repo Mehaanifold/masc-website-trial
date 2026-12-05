@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { User2, Lock, Mail, GraduationCap, Building2, Users, Search, ChevronDown } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -46,9 +46,12 @@ const AdminPage = () => {
   const router = useRouter();
 
   const [loading, setLoading] = useState(false);
+  const [liveSearching, setLiveSearching] = useState(false);
+  const [hasSearchedLive, setHasSearchedLive] = useState(false);
   const [search, setSearch] = useState("");
   const [searchResults, setSearchResults] = useState<registerDataType[]>([]);
   const [updateData, setUpdateData] = useState<registerDataType>(initialUpdateData);
+  const skipNextLiveSearchRef = useRef(false);
 
   const updateField = (field: keyof registerDataType, value: string) => {
     setUpdateData((prev) => ({
@@ -58,6 +61,7 @@ const AdminPage = () => {
   };
 
   const selectStudent = (student: registerDataType) => {
+    skipNextLiveSearchRef.current = true;
     setUpdateData({
       moodleID: student.moodleID,
       name: student.name,
@@ -66,8 +70,51 @@ const AdminPage = () => {
       year: student.year,
       password: "",
     });
+    setSearch(student.name);
     setSearchResults([]);
+    setHasSearchedLive(false);
   };
+
+  useEffect(() => {
+    const trimmed = search.trim();
+
+    if (skipNextLiveSearchRef.current) {
+      skipNextLiveSearchRef.current = false;
+      return;
+    }
+
+    if (!trimmed) {
+      setSearchResults([]);
+      setHasSearchedLive(false);
+      setLiveSearching(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        setLiveSearching(true);
+        const { data } = await axiosInstance.get<{ users?: registerDataType[] }>(
+          `/auth/search?q=${encodeURIComponent(trimmed)}`,
+          { withCredentials: true, signal: controller.signal },
+        );
+        setSearchResults(data?.users || []);
+        setHasSearchedLive(true);
+      } catch (error: unknown) {
+        const err = error as { name?: string; code?: string };
+        if (err?.name !== "CanceledError" && err?.code !== "ERR_CANCELED") {
+          setSearchResults([]);
+        }
+      } finally {
+        setLiveSearching(false);
+      }
+    }, 220);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [search]);
 
   const findUser = async () => {
     const trimmed = search.trim();
@@ -77,10 +124,6 @@ const AdminPage = () => {
     }
 
     const isMoodleId = /^\d{8}$/.test(trimmed);
-    if (!isMoodleId && trimmed.length < 2) {
-      toast.error("Enter at least 2 characters to search by name");
-      return;
-    }
 
     try {
       setLoading(true);
@@ -98,6 +141,7 @@ const AdminPage = () => {
         const matches = data?.users || [];
 
         if (matches.length === 0) {
+          setHasSearchedLive(true);
           toast.error("User not found");
           return;
         }
@@ -107,11 +151,16 @@ const AdminPage = () => {
           toast.success("User found");
         } else {
           setSearchResults(matches);
+          setHasSearchedLive(true);
           toast.success(`Found ${matches.length} matching students`);
         }
       }
     } catch (error: unknown) {
-      const err = error as { response?: { data?: { message?: string } } };
+      const err = error as { response?: { status?: number; data?: { message?: string } } };
+      if (err?.response?.status === 404 && !isMoodleId) {
+        toast.error("Search route is still deploying on backend — try again in a moment");
+        return;
+      }
       toast.error(err?.response?.data?.message || "User not found");
     } finally {
       setLoading(false);
@@ -195,8 +244,12 @@ const AdminPage = () => {
             </motion.button>
           </div>
 
+          {liveSearching && (
+            <p className="text-xs font-mono text-neutral-500 dark:text-neutral-400">Searching matching students...</p>
+          )}
+
           {searchResults.length > 0 && (
-            <div className="mt-2 rounded-sm border border-black/15 dark:border-white/15 bg-white/90 dark:bg-[#060b19]/95 divide-y divide-black/10 dark:divide-white/10">
+            <div className="mt-1 rounded-sm border border-black/15 dark:border-white/15 bg-white/95 dark:bg-[#060b19]/95 divide-y divide-black/10 dark:divide-white/10 max-h-64 overflow-y-auto">
               {searchResults.map((student) => (
                 <button
                   key={student.moodleID}
@@ -214,6 +267,12 @@ const AdminPage = () => {
                 </button>
               ))}
             </div>
+          )}
+
+          {!liveSearching && hasSearchedLive && search.trim().length > 0 && searchResults.length === 0 && (
+            <p className="text-xs font-mono text-neutral-500 dark:text-neutral-400">
+              No students matching &ldquo;{search.trim()}&rdquo;
+            </p>
           )}
         </motion.div>
 

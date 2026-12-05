@@ -20,7 +20,7 @@ const findSchema = z.object({
 });
 
 const searchUsersSchema = z.object({
-  q: z.string().trim().min(2, "Search query must be at least 2 characters").max(100),
+  q: z.string().trim().min(1, "Search query is required").max(100),
 });
 
 const updateSchema = z.object({
