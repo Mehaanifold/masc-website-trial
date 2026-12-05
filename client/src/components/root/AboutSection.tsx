@@ -30,10 +30,10 @@ const AboutSection = () => {
           className={`cursor-target font-display text-2xl md:text-4xl lg:text-5xl md:max-w-lg flex flex-col justify-start items-start font-bold tracking-tight mt-3 uppercase ${isLight ? "text-neutral-900" : "text-white"
             }`}
         >
-          <span className="flex flex-row">
-            EXPLORING THE <span className="flex ml-2 md:hidden">BEAUTY OF</span>
+          <span>
+            EXPLORING THE <span className="md:hidden">BEAUTY OF</span>
           </span>
-          <span className="hidden md:flex">BEAUTY OF</span>
+          <span className="hidden md:block">BEAUTY OF</span>
           <span
             className="transition-colors duration-300"
             style={{ color: "var(--accent-text, #E5383B)" }}

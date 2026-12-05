@@ -10,7 +10,10 @@ import { TEAM_DATA, TeamDataType, MemberDataType } from "@/lib/teamData";
 const isValidTeamData = (data: unknown): data is Record<string, TeamDataType> => {
   if (!data || typeof data !== "object" || Array.isArray(data)) return false;
   const values = Object.values(data as Record<string, unknown>);
-  return values.length > 0 && values.some((t: any) => t && Array.isArray(t.members));
+  return (
+    values.length > 0 &&
+    values.some((t) => typeof t === "object" && t !== null && Array.isArray((t as TeamDataType).members))
+  );
 };
 
 const TeamSection = () => {

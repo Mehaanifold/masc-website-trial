@@ -89,7 +89,7 @@ const jsonLd = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${globalFont.className} ${globalFont.variable}`} suppressHydrationWarning>
+    <html lang="en" data-theme="dark" className={`dark ${globalFont.className} ${globalFont.variable}`} suppressHydrationWarning>
       <body className="flex flex-col min-h-screen bg-[var(--background,#020512)] text-[var(--foreground,#ffffff)] overflow-x-hidden transition-colors duration-300">
         <script
           type="application/ld+json"

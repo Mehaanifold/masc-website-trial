@@ -129,16 +129,54 @@ const Navbar = () => {
             : "bg-[#020512]/80 backdrop-blur-md border-b border-white/5 md:bg-transparent md:border-transparent text-white"
         }`}
       >
-        {/* Left: Brand */}
+        {/* Left: Brand (MASC Telescope Logo) */}
         <div className="flex items-center shrink-0">
-          <span
+          <button
+            type="button"
             onClick={() => router.push("/")}
-            className={`cursor-target font-display text-2xl font-bold tracking-tight cursor-pointer transition-colors ${
-              isLight ? "text-neutral-900 hover:text-[var(--accent-hover)]" : "text-white hover:text-[var(--accent-hover)]"
+            aria-label="MASC Home"
+            className={`cursor-target flex items-center justify-center p-1 cursor-pointer transition-colors ${
+              isLight ? "text-neutral-900 hover:text-[var(--accent)]" : "text-white hover:text-[var(--accent-hover)]"
             }`}
           >
-            MASC
-          </span>
+            <svg
+              className="h-9 w-9 overflow-visible"
+              viewBox="28 48 104 142"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              {/* Tripod Mount & Legs */}
+              <circle cx="80" cy="95" r="7.5" fill="currentColor" />
+              <rect x="76" y="92" width="8" height="12" rx="2" fill="currentColor" />
+              <polygon points="78,100 82,100 83,184 77,184" fill="currentColor" />
+              <polygon points="76,98 79,102 46,186 42,184" fill="currentColor" />
+              <polygon points="84,98 81,102 118,186 122,184" fill="currentColor" />
+              <line
+                x1="58"
+                y1="146"
+                x2="106"
+                y2="146"
+                stroke="currentColor"
+                strokeWidth="3.5"
+                strokeLinecap="round"
+              />
+              <circle cx="80" cy="146" r="3" fill="currentColor" />
+
+              {/* Telescope Optical Tube (classic -142 deg pose) */}
+              <g transform="rotate(-142 80 95)">
+                <rect x="52" y="89" width="56" height="12" rx="1.5" fill="currentColor" />
+                <rect x="76" y="87" width="8" height="16" rx="2" fill="currentColor" />
+                <rect x="108" y="87" width="22" height="16" rx="2" fill="currentColor" />
+                <rect x="130" y="86" width="3.5" height="18" rx="1" fill="currentColor" />
+                <rect x="40" y="91" width="12" height="8" rx="1" fill="currentColor" />
+                <rect x="32" y="89" width="8" height="12" rx="1.5" fill="currentColor" />
+                <rect x="27" y="90" width="5" height="10" rx="1" fill="currentColor" />
+                <rect x="72" y="81" width="24" height="4.5" rx="1" fill="currentColor" />
+                <line x1="77" y1="85" x2="77" y2="89" stroke="currentColor" strokeWidth="2" />
+                <line x1="91" y1="85" x2="91" y2="89" stroke="currentColor" strokeWidth="2" />
+              </g>
+            </svg>
+          </button>
         </div>
 
         {/* Center: Shifted in Center Navbar Buttons */}
