@@ -22,6 +22,7 @@ const LoginPage = () => {
     moodleID: "",
     password: "",
   });
+  const [showPassword, setShowPassword] = useState(false);
 
   const { loading, setLoading } = useLoadingStore();
 
@@ -128,7 +129,7 @@ const LoginPage = () => {
           <input
             className="flex-1 bg-transparent outline-none text-base sm:text-lg cursor-target text-neutral-900 dark:text-white placeholder:text-neutral-500 font-mono"
             placeholder="Password"
-            type="password"
+            type={showPassword ? "text" : "password"}
             value={loginData.password}
             onChange={(e) =>
               setLoginData((p) => ({
@@ -137,6 +138,39 @@ const LoginPage = () => {
               }))
             }
           />
+
+          <button
+            type="button"
+            onClick={() => setShowPassword((prev) => !prev)}
+            aria-label={showPassword ? "Hide password" : "Show password"}
+            title={showPassword ? "Hide password (New Moon)" : "Show password (Full Moon)"}
+            className="cursor-target shrink-0 p-1 text-neutral-500 dark:text-neutral-400 hover:text-[var(--accent)] transition-colors"
+          >
+            {showPassword ? (
+              /* Full Moon: password visible */
+              <svg
+                className="size-5"
+                viewBox="0 0 24 24"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <circle cx="12" cy="12" r="8" fill="currentColor" />
+                <circle cx="9.5" cy="9.5" r="1.2" fill="var(--background)" opacity="0.25" />
+                <circle cx="14.5" cy="13.5" r="1.6" fill="var(--background)" opacity="0.2" />
+              </svg>
+            ) : (
+              /* New Moon: password hidden */
+              <svg
+                className="size-5"
+                viewBox="0 0 24 24"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <circle cx="12" cy="12" r="8" stroke="currentColor" strokeWidth="1.8" />
+                <circle cx="12" cy="12" r="5.5" fill="currentColor" opacity="0.12" />
+              </svg>
+            )}
+          </button>
         </motion.div>
 
         {/* Button */}
