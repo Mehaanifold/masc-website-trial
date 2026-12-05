@@ -257,16 +257,26 @@ export const CosmicStarfield: React.FC<{
       const cFade = constellationFadeRef.current;
 
       // Celestial position fixed in the cosmos (relative to telescope mount, not moving with the tube)
-      const restingDist = Math.min(width, height) * 0.42;
+      // Clamped along the -142° ray so the "M" constellation stays clear of the fixed Navbar and viewport edges
+      const cScale = width < 640 ? 0.75 : 1;
+      const minTopClearance = 96;
+      const minCenterY = minTopClearance + 20 * cScale;
+      const minLeftMargin = 48 * cScale + 16;
+      const maxDistY = (pivotY - minCenterY) / Math.abs(Math.sin(restingAngle));
+      const maxDistX = (pivotX - minLeftMargin) / Math.abs(Math.cos(restingAngle));
+      const restingDist = Math.max(
+        75,
+        Math.min(Math.min(width, height) * 0.34, maxDistY, maxDistX),
+      );
       const cx = pivotX + Math.cos(restingAngle) * restingDist;
       const cy = pivotY + Math.sin(restingAngle) * restingDist;
 
       const cPts = [
-        { x: cx - 48, y: cy + 24 },
-        { x: cx - 24, y: cy - 20 },
-        { x: cx, y: cy + 6 },
-        { x: cx + 24, y: cy - 20 },
-        { x: cx + 48, y: cy + 24 },
+        { x: cx - 48 * cScale, y: cy + 24 * cScale },
+        { x: cx - 24 * cScale, y: cy - 20 * cScale },
+        { x: cx, y: cy + 6 * cScale },
+        { x: cx + 24 * cScale, y: cy - 20 * cScale },
+        { x: cx + 48 * cScale, y: cy + 24 * cScale },
       ];
 
       // Draw constellation lines and stars ONLY when illuminated by the telescope beam
