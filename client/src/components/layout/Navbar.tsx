@@ -177,15 +177,6 @@ const Navbar = () => {
                       : "hover:bg-black/5 dark:hover:bg-white/5"
                   }`}
                 >
-                  <div
-                    className={`size-1.5 rounded-full mr-1.5 transition-all duration-200 ${
-                      isActive
-                        ? "bg-[var(--accent)] scale-125"
-                        : isLight
-                        ? "bg-neutral-300 group-hover:bg-[var(--accent)]"
-                        : "bg-neutral-600 group-hover:bg-[var(--accent)]"
-                    }`}
-                  />
                   <span
                     className={`text-xs lowercase font-display transition-colors duration-200 ${
                       isActive

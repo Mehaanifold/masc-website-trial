@@ -3,8 +3,15 @@
 import { useEffect, useState, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import axios from "axios";
+import axiosInstance from "@/services/axios";
 import { useThemeStore } from "@/store/theme";
 import { TEAM_DATA, TeamDataType, MemberDataType } from "@/lib/teamData";
+
+const isValidTeamData = (data: unknown): data is Record<string, TeamDataType> => {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return false;
+  const values = Object.values(data as Record<string, unknown>);
+  return values.length > 0 && values.some((t: any) => t && Array.isArray(t.members));
+};
 
 const TeamSection = () => {
   const [activeTeam, setActiveTeam] = useState("Core");
@@ -16,15 +23,26 @@ const TeamSection = () => {
   useEffect(() => {
     const fetchTeamJson = async () => {
       try {
-        const { data } = await axios.get("/team.json", { withCredentials: false });
-        if (data && typeof data === "object" && Object.keys(data).length > 0) {
+        const { data } = await axiosInstance.get("/teams");
+        if (isValidTeamData(data)) {
           setTeamData(data);
-        } else {
-          setTeamData(TEAM_DATA);
+          return;
         }
-      } catch (error: any) {
-        setTeamData(TEAM_DATA);
+      } catch {
+        // Fall back to static /team.json when backend /teams is unavailable
       }
+
+      try {
+        const { data } = await axios.get("/team.json", { withCredentials: false });
+        if (isValidTeamData(data)) {
+          setTeamData(data);
+          return;
+        }
+      } catch {
+        // Fall back to bundled TEAM_DATA
+      }
+
+      setTeamData(TEAM_DATA);
     };
 
     fetchTeamJson();
@@ -43,29 +61,14 @@ const TeamSection = () => {
         }`}
       >
         {/* Section Header */}
-        <div className="w-full max-w-6xl flex flex-col md:flex-row justify-between items-start md:items-end gap-3 mb-8">
-          <div>
-            <div className="flex items-center gap-2">
-              <span
-                className="size-2 rounded-full transition-colors duration-300"
-                style={{ backgroundColor: "var(--accent, #E5383B)" }}
-              />
-              <span
-                className={`text-xs font-display uppercase tracking-widest ${
-                  isLight ? "text-neutral-600" : "text-neutral-400"
-                }`}
-              >
-                MASC Collective
-              </span>
-            </div>
-            <h2
-              className={`text-2xl md:text-4xl font-display font-bold uppercase tracking-tight mt-1.5 ${
-                isLight ? "text-neutral-900" : "text-white"
-              }`}
-            >
-              Meet The Minds
-            </h2>
-          </div>
+        <div className="w-full max-w-6xl flex flex-col md:flex-row justify-between items-start md:items-end gap-3 mb-7">
+          <h2
+            className={`text-2xl md:text-4xl font-display font-bold uppercase tracking-tight ${
+              isLight ? "text-neutral-900" : "text-white"
+            }`}
+          >
+            Meet The <span style={{ color: isLight ? "#C62828" : "#E5383B" }}>Minds</span>
+          </h2>
 
           {currentTeam && (
             <p
@@ -220,14 +223,8 @@ const TeamMemberCard = ({
           )}
         </div>
 
-        {/* Role Label: No "//" prefix, small colored dot instead */}
-        <div className="relative z-10 mt-1 flex items-center gap-1.5">
-          <span
-            className="team-role-dot size-1.5 rounded-full shrink-0 transition-colors duration-250"
-            style={{
-              backgroundColor: isLight ? "#64748b" : "#94a3b8",
-            }}
-          />
+        {/* Role Label */}
+        <div className="relative z-10 mt-1 flex items-center">
           <span
             className="team-role-label font-display text-[9px] sm:text-[10px] tracking-wider uppercase truncate transition-colors duration-250 text-neutral-500 dark:text-neutral-400"
           >

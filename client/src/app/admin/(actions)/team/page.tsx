@@ -56,10 +56,17 @@ const ManageMembers = () => {
 
     if (!file) return;
 
-    const text = await file.text();
-    const teamData = JSON.parse(text);
+    try {
+      const text = await file.text();
+      const teamData = JSON.parse(text);
 
-    await axiosInstance.put("/teams", teamData, {withCredentials : true});
+      const { data } = await axiosInstance.put("/teams", teamData, { withCredentials: true });
+      toasty(data?.message || "Team data uploaded successfully");
+    } catch (error: any) {
+      toasty(error?.response?.data?.message || error?.message || "Failed to upload team data");
+    } finally {
+      e.target.value = "";
+    }
   };
 
   return (
