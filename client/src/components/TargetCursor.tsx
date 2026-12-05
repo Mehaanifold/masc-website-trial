@@ -168,62 +168,71 @@ const TargetCursor = ({
       evaluateTargetDarkness(e.target as Element | null);
     };
 
+    const isValidCursorTarget = (el: HTMLElement | null): el is HTMLElement => {
+      if (!el) return false;
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return false;
+      // Ignore full-viewport wrappers (both wide AND tall), while allowing full-width rows, bars, and inputs
+      const isFullViewportContainer =
+        rect.width >= window.innerWidth * 0.98 && rect.height >= window.innerHeight * 0.75;
+      return !isFullViewportContainer;
+    };
+
+    const activateTarget = (target: HTMLElement) => {
+      activeTarget = target;
+      if (!isHovering) {
+        isHovering = true;
+        gsap.to(corners, {
+          borderColor: "var(--accent, #E5383B)",
+          duration: 0.22,
+          ease: "power2.out",
+          overwrite: "auto",
+        });
+        gsap.to(dot, {
+          backgroundColor: "var(--accent, #E5383B)",
+          scale: 0.75,
+          duration: 0.22,
+          ease: "power2.out",
+          overwrite: "auto",
+        });
+      }
+    };
+
+    const clearTarget = () => {
+      activeTarget = null;
+      if (isHovering) {
+        isHovering = false;
+        const normalColor = getNormalColor();
+        gsap.to(corners, {
+          borderColor: normalColor,
+          duration: 0.25,
+          ease: "power2.out",
+          overwrite: "auto",
+        });
+        gsap.to(dot, {
+          backgroundColor: normalColor,
+          scale: 1,
+          duration: 0.25,
+          ease: "power2.out",
+          overwrite: "auto",
+        });
+      }
+    };
+
     const handleMouseOver = (e: MouseEvent) => {
       evaluateTargetDarkness(e.target as Element | null);
       const target = (e.target as HTMLElement | null)?.closest(targetSelector) as HTMLElement | null;
-      if (target) {
-        const rect = target.getBoundingClientRect();
-        // Ignore overly huge elements (e.g. body or screen-wide containers)
-        if (rect.width > 0 && rect.height > 0 && rect.width < window.innerWidth * 0.95 && rect.height < window.innerHeight * 0.95) {
-          activeTarget = target;
-          if (!isHovering) {
-            isHovering = true;
-            gsap.to(corners, {
-              borderColor: "var(--accent, #E5383B)",
-              duration: 0.22,
-              ease: "power2.out",
-              overwrite: "auto",
-            });
-            gsap.to(dot, {
-              backgroundColor: "var(--accent, #E5383B)",
-              scale: 0.75,
-              duration: 0.22,
-              ease: "power2.out",
-              overwrite: "auto",
-            });
-          }
-        }
+      if (isValidCursorTarget(target)) {
+        activateTarget(target);
       }
     };
 
     const handleMouseOut = (e: MouseEvent) => {
       const related = (e.relatedTarget as HTMLElement | null)?.closest(targetSelector) as HTMLElement | null;
-      if (!related) {
-        activeTarget = null;
-        if (isHovering) {
-          isHovering = false;
-          const normalColor = getNormalColor();
-          gsap.to(corners, {
-            borderColor: normalColor,
-            duration: 0.25,
-            ease: "power2.out",
-            overwrite: "auto",
-          });
-          gsap.to(dot, {
-            backgroundColor: normalColor,
-            scale: 1,
-            duration: 0.25,
-            ease: "power2.out",
-            overwrite: "auto",
-          });
-        }
+      if (isValidCursorTarget(related)) {
+        activateTarget(related);
       } else {
-        const rect = related.getBoundingClientRect();
-        if (rect.width > 0 && rect.height > 0 && rect.width < window.innerWidth * 0.95 && rect.height < window.innerHeight * 0.95) {
-          activeTarget = related;
-        } else {
-          activeTarget = null;
-        }
+        clearTarget();
       }
     };
 
@@ -301,7 +310,7 @@ const TargetCursor = ({
       {/* Center Precision Dot */}
       <div
         ref={dotRef}
-        className="fixed top-0 left-0 w-1.5 h-1.5 rounded-full pointer-events-none will-change-transform transition-colors duration-200 -translate-x-1/2 -translate-y-1/2"
+        className="fixed top-0 left-0 w-1.5 h-1.5 rounded-full pointer-events-none will-change-transform -translate-x-1/2 -translate-y-1/2"
         style={{
           backgroundColor: primaryColor,
         }}
@@ -310,7 +319,7 @@ const TargetCursor = ({
       {/* Top-Left Corner Bracket */}
       <div
         ref={(el) => { cornersRef.current[0] = el; }}
-        className="fixed top-0 left-0 w-3 h-3 border-t-2 border-l-2 pointer-events-none will-change-transform transition-colors duration-200"
+        className="fixed top-0 left-0 w-3 h-3 border-t-2 border-l-2 pointer-events-none will-change-transform"
         style={{
           borderColor: primaryColor,
         }}
@@ -319,7 +328,7 @@ const TargetCursor = ({
       {/* Top-Right Corner Bracket */}
       <div
         ref={(el) => { cornersRef.current[1] = el; }}
-        className="fixed top-0 left-0 w-3 h-3 border-t-2 border-r-2 pointer-events-none will-change-transform transition-colors duration-200 -translate-x-full"
+        className="fixed top-0 left-0 w-3 h-3 border-t-2 border-r-2 pointer-events-none will-change-transform -translate-x-full"
         style={{
           borderColor: primaryColor,
         }}
@@ -328,7 +337,7 @@ const TargetCursor = ({
       {/* Bottom-Right Corner Bracket */}
       <div
         ref={(el) => { cornersRef.current[2] = el; }}
-        className="fixed top-0 left-0 w-3 h-3 border-b-2 border-r-2 pointer-events-none will-change-transform transition-colors duration-200 -translate-x-full -translate-y-full"
+        className="fixed top-0 left-0 w-3 h-3 border-b-2 border-r-2 pointer-events-none will-change-transform -translate-x-full -translate-y-full"
         style={{
           borderColor: primaryColor,
         }}
@@ -337,7 +346,7 @@ const TargetCursor = ({
       {/* Bottom-Left Corner Bracket */}
       <div
         ref={(el) => { cornersRef.current[3] = el; }}
-        className="fixed top-0 left-0 w-3 h-3 border-b-2 border-l-2 pointer-events-none will-change-transform transition-colors duration-200 -translate-y-full"
+        className="fixed top-0 left-0 w-3 h-3 border-b-2 border-l-2 pointer-events-none will-change-transform -translate-y-full"
         style={{
           borderColor: primaryColor,
         }}

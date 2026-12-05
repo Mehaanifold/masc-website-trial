@@ -103,9 +103,13 @@ const ProfilePage = () => {
             <p className="text-neutral-500">No Blogs Liked.</p>
           ) : (
             (user.likedBlogs || []).map((blog, i) => (
-              <div key={blog._id} className="flex gap-6 border-b-2 border-black/15 dark:border-white/15 pb-3 cursor-target">
+              <div
+                key={blog._id}
+                onClick={() => router.push(`/blogs/${blog.slug}`)}
+                className="flex gap-6 border-b-2 border-black/15 dark:border-white/15 pb-3 cursor-target cursor-pointer group"
+              >
                 <span className="opacity-40">{String(i + 1).padStart(2, "0")}</span>
-                <span onClick={() => router.push(`/blogs/${blog.slug}`)} className="text-xl hover:text-[var(--accent)] transition-colors">
+                <span className="text-xl group-hover:text-[var(--accent)] transition-colors">
                   {blog.title}
                 </span>
               </div>
@@ -122,9 +126,13 @@ const ProfilePage = () => {
             <p className="text-neutral-500">No registrations.</p>
           ) : (
             (user.registeredEvents || []).map((event, i) => (
-              <div key={event._id} className="flex gap-6 border-b-2 border-black/15 dark:border-white/15 pb-3 cursor-target">
+              <div
+                key={event._id}
+                onClick={() => router.push(`/events/${event.slug}`)}
+                className="flex gap-6 border-b-2 border-black/15 dark:border-white/15 pb-3 cursor-target cursor-pointer group"
+              >
                 <span className="opacity-40">{String(i + 1).padStart(2, "0")}</span>
-                <span onClick={() => router.push(`/events/${event.slug}`)} className="text-xl hover:text-[var(--accent)] transition-colors">
+                <span className="text-xl group-hover:text-[var(--accent)] transition-colors">
                   {event.title}
                 </span>
               </div>
