@@ -1,98 +1,164 @@
-# MASC Website (Maths & Applied Sciences Club, APSIT)
+# MASC Website — Maths & Applied Sciences Club, APSIT
 
-A full-stack club management and public-facing platform for the **Maths & Applied Sciences Club (MASC)** at APSIT for managing **blogs, events, team roster, attendance, and member engagement**.
-
-The project is split into two independent applications:
+A full-stack club platform for **MASC** at APSIT, handling blogs, events, team roster, attendance, member registration, and feedback.
 
 ```text
 .
-├── client/     # Next.js 16 frontend application
-│   └── README.md
-│
-└── server/     # Express 5 backend API
-    └── README.md
+├── client/   # Next.js 16 frontend
+└── server/   # Express 5 backend API
 ```
+
+---
+
+## Tech Stack
+
+### Frontend (`/client`)
+
+| Layer | Technology |
+|---|---|
+| Framework | Next.js 16.3 (App Router) |
+| Language | TypeScript 5 |
+| UI | React 19 |
+| Styling | Tailwind CSS v4 |
+| Animation | Motion (Framer Motion) v13, GSAP v3 |
+| State | Zustand v5 |
+| HTTP | Axios |
+| Rich Text | React Quill New |
+| Fonts | Orbitron (Google Fonts via `next/font`), TimesNR (self-hosted `.ttf`) |
+| Smooth Scroll | Lenis (`@studio-freight/lenis`) |
+
+### Backend (`/server`)
+
+| Layer | Technology |
+|---|---|
+| Runtime | Bun |
+| Framework | Express 5 |
+| Language | TypeScript 5 |
+| Database | MongoDB via Mongoose 8 |
+| Auth | JWT (`jsonwebtoken`) + `bcryptjs` |
+| File Storage | Supabase Storage |
+| Validation | Zod |
+| Logging | Morgan + Pino |
+| Excel Export | ExcelJS |
+
+---
 
 ## Project Structure
 
-| Directory           | Description                     |
-| ------------------- | ------------------------------- |
-| [/client](./client) | Next.js 16 frontend application |
-| [/server](./server) | Express 5 backend API           |
+### Client routes (`client/src/app/`)
+
+| Route | Description |
+|---|---|
+| `/` | Home — Hero, About, Marquee, Team, Events, Blogs |
+| `/blogs` | All blogs listing |
+| `/blogs/[slug]` | Single blog post |
+| `/blogs/[slug]/create` | Create blog (admin/organizer) |
+| `/blogs/[slug]/update` | Update blog (admin/organizer) |
+| `/events` | All events listing |
+| `/events/[slug]` | Single event details + registration |
+| `/events/[slug]/attendance` | Mark attendance (admin/organizer) |
+| `/events/[slug]/update` | Update event (admin/organizer) |
+| `/events/[slug]/feedback` | Submit event feedback |
+| `/events/create` | Create event (admin/organizer) |
+| `/latest/blog` | Redirect to latest blog |
+| `/latest/event` | Redirect to latest event |
+| `/login` | Login |
+| `/register` | Student registration |
+| `/profile` | User profile |
+| `/profile/edit` | Edit profile |
+| `/admin` | Admin dashboard |
+| `/admin/blogs` | Manage blogs |
+| `/admin/events` | Manage events |
+| `/admin/team` | Manage team roster |
+| `/admin/img-to-url` | Upload image → get public URL |
+| `/admin/url-to-qr` | Generate QR code from URL |
+| `/admin/nav` | Navbar notification manager |
+| `/admin/update-student-details` | Update student role/info |
+
+### Server API (`server/src/`)
+
+| Path | Description |
+|---|---|
+| `routes/auth.routes.ts` | Auth — register, login, check, find user, search, update role |
+| `routes/event.routes.ts` | Events — CRUD, registration, attendance, stats |
+| `routes/blog.routes.ts` | Blogs — CRUD, likes, blog of the month |
+| `routes/feedback.routes.ts` | Feedback — submit, export as CSV |
+| `controllers/` | Business logic for each route group |
+| `models/` | Mongoose schemas: User, Event, Blog, Attendance, Registration, Feedback |
+| `middlewares/auth.middleware.ts` | JWT auth guard (`checkAuth`) |
+| `utils/supabse.ts` | Supabase Storage — image upload via Multer |
+| `utils/teams.ts` | Supabase Storage — team JSON read/write |
+| `utils/roles.ts` | Role helpers: `isAdmin`, `isOrganizor` |
+
+### API Endpoints summary
+
+**Auth** — `POST /auth/register`, `POST /auth/login`, `GET /auth/check`, `GET /auth/find/:moodleID`, `GET /auth/search`, `PATCH /auth/update`, `PATCH /auth/update-role`, `GET /auth/find-members`
+
+**Events** — `GET /events`, `GET /events/latest`, `GET /events/:slug`, `POST /events`, `PATCH /events/:eventID`, `DELETE /events/:slug`, `POST /events/register`, `POST /events/attended`, `GET /events/:eventID/register`, `GET /events/:eventID/attended`, `GET /events/:eventID/attendance-preview`, `GET /events/:slug/stat`
+
+**Blogs** — `GET /blogs`, `GET /blogs/blogs-of-month`, `GET /blogs/latest`, `GET /blogs/:slug`, `POST /blogs`, `PATCH /blogs/:slug`, `DELETE /blogs/:slug`, `POST /blogs/:slug/like`, `POST /blogs/:slug/blog-of-month`
+
+**Feedback** — `POST /feedbacks`, `GET /feedbacks/:eventID`
+
+**Misc** — `GET /stats`, `POST /image-to-url`, `GET /teams`, `PUT /teams`
 
 ---
 
-## What's New & Design System Refinements
+## User Roles
 
-1. **Per-Team Dynamic Accent Palette**:
-   * Introduces `--accent` token defaulting to **MASC Red** (`#E5383B` dark / `#C62828` light).
-   * 9 team roles on the Team page override `--accent` (Founders: Gold, Core/Dev: Ice Blue, Research: Teal, Management: Violet, Documentation: Green, Media: Rose, Design: Orchid, Publicity: Apricot).
-   * Automatically darkened in Light Mode via `color-mix` for **WCAG AA** accessibility.
-2. **Interactive Target Cursor**:
-   * Restored square bracket cursor `[ · ]` with crosshair center dot.
-   * Auto-detects Light/Dark mode (white in dark, black in light).
-   * Features bounding-box framing when hovering over interactive cards, buttons, and links.
-   * Native cursor leak prevention and touch-device disabling.
-3. **Atmospheric Canvas Starfield & Telescope**:
-   * Sized with `window.devicePixelRatio` for razor-sharp rendering on high-DPI/Windows scaled monitors.
-   * Dynamic telescope tracking mouse movement with volumetric cone lighting and star flare illumination.
-   * Minimalist **"M" Constellation** Easter egg visible at the telescope's resting position (~-142°).
-4. **"Blog of the Month" Gold Feature Section**:
-   * Uses dedicated gold feature tokens (`--feature`, `--feature-bg`, `--feature-line`, `--feature-text`, `--feature-glow`).
-   * Flat, WCAG AA compliant light theme (`#8A6212` on `#F8F1DF`).
-   * Featured card with hover lift `translateY(-4px)` and gold border transition.
-5. **Site-Wide Typography Consistency**:
-   * Headings, navigation, tabs, labels, and buttons consistently use **Orbitron** (`font-display`).
-   * Long reading passages use **Inter** (`font-body`).
-   * Serif (`Times New Roman`) is preserved exclusively for the hero wordmark.
-6. **Frontend Offline Fallbacks**:
-   * Ships with sample featured blog (*The Geometry of Space-Time*) and sample event (*How AI Solves a Rubik's Cube*).
-   * Enables immediate frontend testing without requiring active MongoDB or Express instances.
-   * Fixed event card button layout to prevent truncation on `aspect-[3/4]` containers.
-   * Safely handled `error.response?.data?.message` calls to prevent Next.js dev error overlays.
+| Role | Permissions |
+|---|---|
+| `USER` | Register for events, like blogs, submit feedback |
+| `ORGANIZOR` | All of USER + create/update events & blogs, mark attendance, export feedback, upload images, manage team |
+| `ADMIN` | All of ORGANIZOR + update user roles, delete content |
 
-### 7. 1st Birthday Easter Egg Suite (MASC Turns 1)
-* **Commemorative Floating Watermark**: Added a third faint floating formula (`Δt = 1 yr`) into the hero background, matching the style and opacity of `e^(iπ) + 1 = 0` and `ΔG = ΔH − TΔS` with responsive spacing to prevent mobile collision.
-* **Interactive Telescope Elevation & Stars**: Clicking or tapping the telescope in the hero logo smoothly pivots it upward (~14°, 600ms ease), fades in faint celestial starlight around the aperture, and reveals the commemorative subtitle: *"First orbit complete · One year of curiosity."* (auto-resets after 4 seconds; debounces rapid repeated clicks).
-* **Console Welcome Message**: Logs a clean ASCII art telescope and `"MASC turns 1 · First orbit complete."` once to the browser DevTools console upon initial load.
-* **Math Symbol Burst**: Toggling into Dark Mode or clicking the telescope releases an upward-drifting burst of 25 mathematical symbols (`π`, `Σ`, `∫`, `√`, `Δ`, `1`, `∞`) with red used sparingly, powered by hardware-accelerated `motion/react` with zero layout shift. Respects `prefers-reduced-motion` and is bounded by an active date window (`BIRTHDAY_WINDOW`).
-* **Fault Isolation**: Encapsulated in [`MascBirthdayEasterEgg.tsx`](./client/src/components/root/hero/MascBirthdayEasterEgg.tsx) with a React Error Boundary ensuring the hero never crashes if an animation throws.
-
-### 8. Authentication & Session Hardening
-* **Production-Grade Real Authentication**: Completely removed mock sample-admin shortcuts and fake tokens. All client sessions now authenticate through the Express/MongoDB backend (`POST /auth/login`).
-* **Dual Header & Cookie Token Resolution**: Server `checkAuth` middleware accepts JWT tokens from either the `Authorization: Bearer <token>` header or `req.cookies.jwt`, supporting cross-origin `withCredentials: true` requests between `http://localhost:3000` and `http://localhost:8080`.
-* **Safe Clipboard Handling**: Browser-level `NotAllowedError` exceptions in Chromium are gracefully caught with standard textarea fallbacks.
-* **Default Seed Accounts for Development**:
-  * **Admin**: Moodle ID `10000001` | Password `password123`
-  * **Organizer**: Moodle ID `20000002` | Password `password123`
-  * **Student (User)**: Moodle ID `30000003` | Password `password123`
+Departments: `DS`, `AIML`, `IT`, `COMP`, `CIVIL`, `MECH`  
+Years: `FE`, `SE`, `TE`, `BE`
 
 ---
 
-## Detailed Documentation
+## Key Features
 
-* **[Frontend (client/README.md)](./client/README.md)**: Routing, state management, components, styling, and environment variables.
-* **[Backend (server/README.md)](./server/README.md)**: API endpoints, authentication, MongoDB schemas, and file storage.
+- **Animated hero** — Interactive telescope SVG tracks mouse/touch, ambient sky scan when idle, navbar spotlight tour. Letters M A S C use a self-hosted Times New Roman web font (`times.ttf`) for consistent rendering across all devices including mobile.
+- **Cosmic Starfield** — Canvas-based star field with DPI-aware rendering, volumetric spotlight cone from the telescope aperture, and star flare illumination.
+- **Blog of the Month** — Gold-accented featured blog card with dedicated design tokens.
+- **Event system** — Registration with year/department/division filters, attendance marking, feedback collection, and Excel export.
+- **Image hosting** — Admins upload images directly to Supabase Storage from the admin panel.
+- **Team management** — Team roster stored as a JSON file in Supabase Storage, editable from the admin panel.
+- **Social share** — Blogs have a share modal with Open Graph preview.
+- **QR code tool** — Admin utility to generate QR codes from URLs.
+- **Target cursor** — Custom square-bracket cursor `[ · ]` with hover bounding-box framing; auto-disabled on touch devices.
+- **Light/Dark theme** — Full theme toggle with per-team accent palette overrides on the Team page.
+- **Birthday Easter Egg** — `MascBirthdayEasterEgg.tsx` with math symbol burst, console message, and telescope animation, isolated in a React Error Boundary.
+- **SEO** — `sitemap.ts`, `robots.ts`, Open Graph and Twitter Card metadata, JSON-LD structured data.
 
 ---
 
 ## Getting Started
 
 ### Prerequisites
-- Node.js 18+ or [Bun](https://bun.sh/)
-- npm / bun
 
-### Client Setup
+- Node.js 18+ or [Bun](https://bun.sh/)
+- A MongoDB instance
+- A Supabase project with a storage bucket
+
+### Client
 
 ```bash
 cd client
-npm install
+npm install   # or: bun install
 npm run dev
 ```
 
-Frontend runs on `http://localhost:3000`.
+Runs on `http://localhost:3000`.
 
-### Server Setup
+**Environment variables** (`client/.env.local`):
+```env
+NEXT_PUBLIC_API_URL=http://localhost:8080
+NEXT_PUBLIC_CLIENT_URL=http://localhost:3000
+```
+
+### Server
 
 ```bash
 cd server
@@ -100,7 +166,27 @@ bun install
 bun run dev
 ```
 
-Backend runs on `http://localhost:8080`.
+Runs on `http://localhost:8080`.
+
+**Environment variables** (`server/.env`):
+```env
+PORT=8080
+STATUS=DEV
+MONGO_URI=your_mongodb_connection_string
+JWT_SECRET=your_jwt_secret
+CLIENT_URL=http://localhost:3000
+SUPABASE_URL=your_supabase_url
+SUPABASE_SECRET_KEY=your_supabase_service_role_key
+SUPABASE_BUCKET_NAME=masc
+```
+
+### Seed accounts (development)
+
+| Role | Moodle ID | Password |
+|---|---|---|
+| Admin | `10000001` | `password123` |
+| Organizer | `20000002` | `password123` |
+| Student | `30000003` | `password123` |
 
 ---
 
@@ -108,5 +194,4 @@ Backend runs on `http://localhost:8080`.
 
 > _Hey, stranger. Keep going. You're doing better than you think._
 
-[GitHub Repositories](https://github.com/ssb-shree?tab=repositories)  
-[LinkedIn Profile](https://www.linkedin.com/in/shree-bavachikar-a16493375/)
+[GitHub](https://github.com/ssb-shree?tab=repositories) · [LinkedIn](https://www.linkedin.com/in/shree-bavachikar-a16493375/)
