@@ -122,6 +122,8 @@ Years: `FE`, `SE`, `TE`, `BE`
 - **Animated hero** — Interactive telescope SVG tracks mouse/touch, ambient sky scan when idle, navbar spotlight tour. Letters M A S C use a self-hosted Times New Roman web font (`times.ttf`) for consistent rendering across all devices including mobile.
 - **Cosmic Starfield** — Canvas-based star field with DPI-aware rendering, volumetric spotlight cone from the telescope aperture, and star flare illumination.
 - **Blog of the Month** — Gold-accented featured blog card with dedicated design tokens.
+- **Rich-text blog authoring** — Admins and organizers can add KaTeX formulas or import a `.docx` (up to 10 MB) into the editor for review before publishing. The importer keeps common text formatting, links, images, and basic tables; merged cells are flattened. The form reports missing required fields before publishing.
+- **Blog image storage** — Embedded DOCX images are uploaded to Supabase Storage during import; the original DOCX is not saved. Uploaded images are not automatically removed if an import is cancelled or a blog is deleted, so unused objects may need manual cleanup.
 - **Event system** — Registration with year/department/division filters, attendance marking, feedback collection, and Excel export.
 - **Image hosting** — Admins upload images directly to Supabase Storage from the admin panel.
 - **Team management** — Team roster stored as a JSON file in Supabase Storage, editable from the admin panel.

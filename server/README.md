@@ -36,10 +36,12 @@ Client (Next.js 16 @ localhost:3000)
 Express 5 API (@ localhost:8080)
   │
   ├── /auth          → Registration, login, check-auth, cookies
-  ├── /user          → Profile retrieval, student password resets
-  ├── /blogs         → CRUD operations, slug queries, like counter, blogOfTheMonth
+  ├── /blogs         → CRUD operations, slug queries, likes, blogOfTheMonth
   ├── /events        → CRUD operations, slug queries, registration, attendance, CSV export
-  └── /storage       → Supabase S3 bucket upload & URL resolution
+  ├── /feedbacks     → Feedback submission and retrieval
+  ├── /image-to-url  → Authenticated image upload to Supabase Storage
+  ├── /teams         → Team JSON read/write
+  └── /stats         → Event and user counts
        │
        ├── MongoDB Atlas (Database)
        └── Supabase S3 (Storage)
@@ -56,7 +58,9 @@ Express 5 API (@ localhost:8080)
 * Passwords securely hashed with `bcryptjs`.
 
 ### 2. Blog Management (`/blogs`)
-* Supports full markdown content, banner images, and slug-based routing.
+* Blog `content` is stored as an HTML string from the frontend's Quill editor; it is not Markdown.
+* Create requests require a title, content, description, author name, and banner URL. Zod validates request fields.
+* KaTeX formulas are authored and rendered in the client. DOCX conversion and HTML sanitization also happen in the browser; there is no DOCX upload or conversion endpoint on the server.
 * **Featured "Blog of the Month"**: The schema supports `blogOfMonth: boolean`. The `GET /blogs` endpoint returns both `blogs` and `blogOfTheMonth`, powering the featured gold showcase on the frontend.
 * Interactive `POST /blogs/:slug/like` toggle with user ID tracking to prevent duplicate likes.
 
@@ -78,8 +82,9 @@ Express 5 API (@ localhost:8080)
 * Export event attendee lists and registration data to CSV using `json2csv`.
 
 ### 5. Media & File Storage
-* Integrates with Supabase S3 bucket for storing blog banners, event posters, and club assets.
-* Uploaded files are processed via Multer and returned as public storage URLs.
+* `POST /image-to-url` accepts multipart field `image` from authenticated admins/organizers, stores it in the configured Supabase bucket, and returns a public URL. Blog images use the `blogs/` object path.
+* DOCX-embedded images are uploaded through this same endpoint during browser-side import. The original DOCX is not stored, but uploaded images persist even if the import is cancelled or the blog is later deleted; there is no automatic blog-image cleanup.
+* The DOCX importer enforces a 10 MB limit in the client. The Multer image endpoint uses memory storage and does not currently configure an explicit file-size limit.
 
 ---
 

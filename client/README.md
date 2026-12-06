@@ -16,6 +16,9 @@ The platform provides public access to club blogs, upcoming workshops, team rost
 | **Bun / npm** | Package management and script execution |
 | **Zustand** | Lightweight global client state management |
 | **Axios** | HTTP client for backend REST communication |
+| **ReactQuill New (Quill 2)** | Rich-text blog editor |
+| **KaTeX** | Blog formula authoring and rendering |
+| **Mammoth + DOMPurify** | Browser-side DOCX conversion and HTML sanitization |
 | **Tailwind CSS v4** | CSS variables, responsive utilities, and animations |
 | **Motion (Framer Motion)** | Fluid layout and spring animations |
 | **Canvas API** | Device-pixel-ratio scaled cosmic starfield & interactive telescope |
@@ -101,7 +104,7 @@ The platform provides public access to club blogs, upcoming workshops, team rost
 |---|---|
 | `/` | Hero section, interactive starfield, About, Marquee, Team tabs, Upcoming Events, and Blog feed |
 | `/blogs` | Blog catalogue with the restyled "Blog of the Month" featured card |
-| `/blogs/[slug]` | Individual blog article reader with full markdown & equation rendering |
+| `/blogs/[slug]` | Individual blog article reader with rich HTML and KaTeX formula rendering |
 | `/events` | Grid of upcoming and past club events and workshops with `Check Out` action |
 | `/events/[slug]` | Detailed event page with poster, speakers, venue, date, time, and registration |
 | `/login` | Member authentication |
@@ -118,6 +121,15 @@ The platform provides public access to club blogs, upcoming workshops, team rost
 | `/admin/img-to-url` | Upload images to Supabase S3 storage |
 | `/admin/url-to-qr` | QR code generation utility |
 | `/admin/update-student-details` | Student password and profile reset tool |
+
+---
+
+## Blog Authoring & DOCX Import
+
+- Admins and organizers can create and edit blogs with the Quill rich-text editor, including KaTeX formulas.
+- The **Import .docx** action converts documents in the browser with Mammoth and loads the sanitized HTML into the editor for review. It does not publish automatically; required blog fields are checked when the form is submitted.
+- DOCX imports are limited to 10 MB. Common text formatting, links, uploaded images, and basic tables are retained; unsupported elements are stripped, and merged table cells are flattened.
+- The original DOCX is not stored. Embedded images are uploaded individually to Supabase Storage during import, before publication. Cancelling an import or deleting a blog does not automatically remove those image files.
 
 ---
 
