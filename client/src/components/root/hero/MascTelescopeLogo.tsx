@@ -7,8 +7,8 @@ import { useThemeStore } from "@/store/theme";
 import { setTelescopeAngleDeg, useTelescopeSpotlightStore } from "@/store/telescope";
 import { MascBirthdayEasterEgg } from "./MascBirthdayEasterEgg";
 
-const IDLE_SPOTLIGHT_DELAY_MS = 12000;
-const SPOTLIGHT_COOLDOWN_MS = 35000;
+const IDLE_SPOTLIGHT_DELAY_MS = 30000;
+const SPOTLIGHT_COOLDOWN_MS = 30000;
 const SPOTLIGHT_STEP_MS = 650;
 const SPOTLIGHT_TARGETS = ["events", "blogs", "register", "menu"] as const;
 

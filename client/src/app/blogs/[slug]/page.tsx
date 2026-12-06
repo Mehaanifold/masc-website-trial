@@ -38,7 +38,7 @@ const BlogPage = () => {
 
   const { loading, setLoading } = useLoadingStore();
 
-  const { user } = useUserStore();
+  const { user, isAuth } = useUserStore();
 
   useEffect(() => {
     const fetchBlog = async () => {
@@ -58,11 +58,16 @@ const BlogPage = () => {
   }, [params.slug]);
 
   const likeBlog = async () => {
+    if (!isAuth || !user) {
+      toasty("Login to like this blog");
+      return;
+    }
+
     try {
       const { data } = await axiosInstance.post(`/blogs/${blog?.slug}/like`, {}, { withCredentials: true });
       setBlog(data.blog);
       toasty(data.message);
-    } catch (error) {
+    } catch {
       toasty("failed to like blog");
     }
   };

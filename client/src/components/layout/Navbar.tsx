@@ -52,16 +52,19 @@ const DrawerTelescope = ({
       <polygon points="84,98 81,102 118,186 122,184" fill={color} />
       <line x1="58" y1="146" x2="106" y2="146" stroke={color} strokeWidth="3.5" strokeLinecap="round" />
       <circle cx="80" cy="146" r="3" fill={color} />
+      <circle id="drawer-telescope-pivot" cx="80" cy="95" r="0.1" opacity="0" pointerEvents="none" />
 
       {/* Rotating optical tube + beam */}
-      <g
+      <motion.g
+        animate={{ rotate: angleDeg }}
+        transition={{ type: "spring", stiffness: 180, damping: 18, mass: 0.8 }}
         style={{
           transformBox: "view-box",
           transformOrigin: "80px 95px",
-          transform: `rotate(${angleDeg}deg)`,
-          transition: "transform 0.55s cubic-bezier(0.4,0,0.2,1)",
         }}
       >
+        <circle cx="133.5" cy="95" r="0.1" opacity="0" pointerEvents="none" />
+
         {/* Beam — only when beamOn */}
         {beamOn && (
           <polygon
@@ -89,7 +92,7 @@ const DrawerTelescope = ({
             <stop offset="100%" stopColor="#E5383B" stopOpacity="0" />
           </linearGradient>
         </defs>
-      </g>
+      </motion.g>
     </svg>
   );
 };
@@ -118,6 +121,7 @@ const Navbar = () => {
   const [spotlightIdx, setSpotlightIdx] = useState(-1);
   const spotlightTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const idleRepeatTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [idleMenuAttention, setIdleMenuAttention] = useState(false);
 
   // Telescope angle inside the drawer
   const [drawerAngleDeg, setDrawerAngleDeg] = useState(-22);
@@ -152,6 +156,41 @@ const Navbar = () => {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  useEffect(() => {
+    let idleTimer: ReturnType<typeof setTimeout> | null = null;
+    let attentionTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const startIdleAttention = () => {
+      setIdleMenuAttention(true);
+      attentionTimer = setTimeout(() => setIdleMenuAttention(false), 2200);
+      idleTimer = setTimeout(startIdleAttention, 30000);
+    };
+
+    const resetIdleAttention = () => {
+      if (idleTimer) clearTimeout(idleTimer);
+      if (attentionTimer) clearTimeout(attentionTimer);
+      setIdleMenuAttention(false);
+      idleTimer = setTimeout(startIdleAttention, 30000);
+    };
+
+    idleTimer = setTimeout(startIdleAttention, 30000);
+    window.addEventListener("mousemove", resetIdleAttention, { passive: true });
+    window.addEventListener("mousedown", resetIdleAttention, { passive: true });
+    window.addEventListener("touchstart", resetIdleAttention, { passive: true });
+    window.addEventListener("keydown", resetIdleAttention);
+    window.addEventListener("scroll", resetIdleAttention, { passive: true });
+
+    return () => {
+      if (idleTimer) clearTimeout(idleTimer);
+      if (attentionTimer) clearTimeout(attentionTimer);
+      window.removeEventListener("mousemove", resetIdleAttention);
+      window.removeEventListener("mousedown", resetIdleAttention);
+      window.removeEventListener("touchstart", resetIdleAttention);
+      window.removeEventListener("keydown", resetIdleAttention);
+      window.removeEventListener("scroll", resetIdleAttention);
+    };
   }, []);
 
   // Notification
@@ -216,6 +255,38 @@ const Navbar = () => {
     };
   }, [open]);
 
+  const clearDrawerSweep = () => {
+    spotlightTimers.current.forEach(clearTimeout);
+    spotlightTimers.current = [];
+    if (idleRepeatTimer.current) clearTimeout(idleRepeatTimer.current);
+  };
+
+  const aimDrawerTelescopeAt = (element: HTMLElement, index: number) => {
+    clearDrawerSweep();
+    setSpotlightIdx(index);
+    setBeamOn(true);
+
+    const pivot = document.getElementById("drawer-telescope-pivot");
+    if (!pivot) return;
+
+    const pivotRect = pivot.getBoundingClientRect();
+    const targetRect = element.getBoundingClientRect();
+    const targetX = targetRect.left + targetRect.width * 0.5;
+    const targetY = targetRect.top + targetRect.height * 0.5;
+    const angle = (Math.atan2(
+      targetY - (pivotRect.top + pivotRect.height * 0.5),
+      targetX - (pivotRect.left + pivotRect.width * 0.5),
+    ) * 180) / Math.PI;
+
+    setDrawerAngleDeg(Math.max(-35, Math.min(75, angle)));
+  };
+
+  const restDrawerTelescope = () => {
+    setSpotlightIdx(-1);
+    setBeamOn(false);
+    setDrawerAngleDeg(-22);
+  };
+
   const handleNav = (nav: string) => {
     setOpen(false);
     if (nav === "#team") {
@@ -257,14 +328,22 @@ const Navbar = () => {
         <div className="flex items-center justify-between px-5 md:px-10 py-3">
 
           {/* Left: telescope logo — click to open drawer */}
-          <button
+          <motion.button
             type="button"
             onClick={() => setOpen((p) => !p)}
+            data-nav-spotlight="menu"
             aria-label="Open navigation"
             aria-expanded={open}
+            animate={idleMenuAttention ? {
+              rotate: [0, -3, 3, -2, 2, 0],
+              scale: [1, 1.025, 1.025, 1.015, 1.015, 1],
+            } : { rotate: 0, scale: 1 }}
+            transition={idleMenuAttention
+              ? { duration: 1.1, repeat: 1, ease: "easeInOut" }
+              : { type: "spring", stiffness: 260, damping: 20 }}
             className={`cursor-target group flex items-center gap-2.5 cursor-pointer transition-all duration-200 ${
               isLight ? "text-neutral-900" : "text-white"
-            }`}
+            } ${idleMenuAttention ? "drop-shadow-[0_0_12px_rgba(229,56,59,0.75)]" : ""}`}
           >
             <svg
               className={`h-8 w-8 overflow-visible transition-all duration-300 ${
@@ -305,7 +384,7 @@ const Navbar = () => {
                 {open ? "[ CLOSE ]" : "[ MENU ]"}
               </span>
             </div>
-          </button>
+          </motion.button>
 
           {/* Right: login + theme */}
           <div className="flex flex-row gap-2 items-center">
@@ -445,6 +524,9 @@ const Navbar = () => {
                     <motion.button
                       key={nav.name}
                       onClick={() => handleNav(nav.path)}
+                      onMouseEnter={(event) => aimDrawerTelescopeAt(event.currentTarget, i)}
+                      onMouseLeave={restDrawerTelescope}
+                      data-nav-index={i}
                       initial={{ opacity: 0, x: -12 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: open ? 0.08 + i * 0.06 : 0, duration: 0.3 }}
@@ -509,6 +591,9 @@ const Navbar = () => {
                     <motion.button
                       key={nav.name}
                       onClick={() => handleNav(nav.target)}
+                      onMouseEnter={(event) => aimDrawerTelescopeAt(event.currentTarget, idx)}
+                      onMouseLeave={restDrawerTelescope}
+                      data-nav-index={idx}
                       initial={{ opacity: 0, x: -12 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: open ? 0.08 + idx * 0.06 : 0, duration: 0.3 }}
