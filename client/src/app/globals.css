@@ -399,6 +399,26 @@ ol {
   margin-bottom: 1em;
 }
 
+.masc-blog-editor .ql-editor table,
+.masc-blog-content .ql-editor table {
+  border-collapse: collapse;
+  margin: 1.25rem 0;
+}
+
+.masc-blog-editor .ql-editor td,
+.masc-blog-content .ql-editor td {
+  border: 1px solid #64748b !important;
+  padding: 0.5rem 0.75rem;
+  vertical-align: top;
+}
+
+[data-theme="dark"] .masc-blog-editor .ql-editor td,
+[data-theme="dark"] .masc-blog-content .ql-editor td,
+.dark .masc-blog-editor .ql-editor td,
+.dark .masc-blog-content .ql-editor td {
+  border-color: #94a3b8 !important;
+}
+
 .masc-blog-editor .ql-editor a,
 .masc-blog-content .ql-editor a {
   color: var(--accent-text) !important;

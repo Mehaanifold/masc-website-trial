@@ -25,6 +25,7 @@ const formats = [
   "image",
   "align",
   "formula",
+  "table",
 ];
 
 export function BlogEditor({ value, onChange, onImageUpload, placeholder = "Write something..." }: BlogEditorProps) {
@@ -130,6 +131,7 @@ export function BlogEditor({ value, onChange, onImageUpload, placeholder = "Writ
           image: () => setImageDialog(true),
         },
       },
+      table: true,
       clipboard: {
         matchVisual: false,
       },

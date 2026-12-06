@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import axiosInstance from "@/services/axios";
@@ -30,6 +30,89 @@ export type BlogData = {
   createdAt?: string;
 };
 
+const DOCX_MIME_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+const MAX_DOCX_SIZE = 10 * 1024 * 1024;
+const DOCX_ALLOWED_TAGS = [
+  "h1",
+  "h2",
+  "h3",
+  "p",
+  "strong",
+  "em",
+  "u",
+  "ul",
+  "ol",
+  "li",
+  "a",
+  "img",
+  "br",
+  "blockquote",
+  "table",
+  "tbody",
+  "tr",
+  "td",
+];
+
+const getUrlProtocol = (value: string) => {
+  try {
+    return new URL(value).protocol.toLowerCase();
+  } catch {
+    return "";
+  }
+};
+
+const sanitizeImportedDocxHtml = async (html: string) => {
+  const sourceDocument = new DOMParser().parseFromString(html, "text/html");
+  const droppedMergedCells = Boolean(sourceDocument.querySelector("td[rowspan], td[colspan]"));
+  const allowedTags = new Set(DOCX_ALLOWED_TAGS);
+  const unsupportedTags = Array.from(
+    new Set(
+      Array.from(sourceDocument.body.querySelectorAll("*"))
+        .map((element) => element.tagName.toLowerCase())
+        .filter((tagName) => !allowedTags.has(tagName)),
+    ),
+  );
+  const { default: DOMPurify } = await import("dompurify");
+  const sanitizedHtml = DOMPurify.sanitize(sourceDocument.body.innerHTML, {
+    ALLOWED_TAGS: DOCX_ALLOWED_TAGS,
+    ALLOWED_ATTR: ["href", "src", "alt"],
+    ALLOWED_URI_REGEXP: /^(?:(?:https?):|mailto:)/i,
+    ALLOW_DATA_ATTR: false,
+    ALLOW_ARIA_ATTR: false,
+  });
+  const safeDocument = new DOMParser().parseFromString(sanitizedHtml, "text/html");
+
+  safeDocument.querySelectorAll("*").forEach((element) => {
+    const allowedAttributes =
+      element.tagName === "A" ? ["href"] : element.tagName === "IMG" ? ["src", "alt"] : [];
+    Array.from(element.attributes).forEach((attribute) => {
+      if (!allowedAttributes.includes(attribute.name)) {
+        element.removeAttribute(attribute.name);
+      }
+    });
+
+    if (element.tagName === "A") {
+      const href = element.getAttribute("href");
+      if (href && !["http:", "https:", "mailto:"].includes(getUrlProtocol(href))) {
+        element.removeAttribute("href");
+      }
+    }
+
+    if (element.tagName === "IMG") {
+      const src = element.getAttribute("src");
+      if (!src || getUrlProtocol(src) !== "https:") {
+        element.remove();
+      }
+    }
+  });
+
+  return {
+    html: safeDocument.body.innerHTML,
+    unsupportedTags,
+    droppedMergedCells,
+  };
+};
+
 type BlogFormProps = {
   mode: "create" | "update";
   initialData?: BlogData;
@@ -52,6 +135,10 @@ export default function BlogForm({ mode, initialData, blogId }: BlogFormProps) {
   const [preview, setPreview] = useState(initialData?.bannerUrl ?? "");
   const [uploadingImage, setUploadingImage] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [importingDocx, setImportingDocx] = useState(false);
+  const [docxImportNotice, setDocxImportNotice] = useState("");
+  const [submitError, setSubmitError] = useState("");
+  const docxInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     return () => {
@@ -66,6 +153,7 @@ export default function BlogForm({ mode, initialData, blogId }: BlogFormProps) {
       ...prev,
       [field]: value,
     }));
+    setSubmitError("");
   };
 
   const handleImageChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -103,13 +191,35 @@ export default function BlogForm({ mode, initialData, blogId }: BlogFormProps) {
   };
 
   const handleSubmit = async () => {
-    if (!blogContent.bannerUrl) {
-      toasty("Upload or paste a banner image URL first");
+    const validationErrors: string[] = [];
+    if (!blogContent.title.trim()) validationErrors.push("Title is required.");
+    if (blogContent.title.length > 255) validationErrors.push("Title must be 255 characters or fewer.");
+    if (!blogContent.description.trim()) validationErrors.push("Description is required.");
+    if (!blogContent.writtenBy.trim()) validationErrors.push("Author name is required.");
+    if (!blogContent.bannerUrl.trim()) {
+      validationErrors.push("Banner image is required.");
+    } else {
+      try {
+        new URL(blogContent.bannerUrl);
+      } catch {
+        validationErrors.push("Banner image must be a valid URL.");
+      }
+    }
+
+    const contentDocument = new DOMParser().parseFromString(blogContent.content, "text/html");
+    const hasContent =
+      Boolean(contentDocument.body.textContent?.replace(/\u00a0/g, " ").trim()) ||
+      Boolean(contentDocument.body.querySelector("img, .ql-formula, table"));
+    if (!hasContent) validationErrors.push("Blog content is required.");
+
+    if (validationErrors.length > 0) {
+      setSubmitError(`Please complete the form before publishing: ${validationErrors.join(" ")}`);
       return;
     }
 
     try {
       setLoading(true);
+      setSubmitError("");
 
       const response =
         mode === "create"
@@ -125,10 +235,14 @@ export default function BlogForm({ mode, initialData, blogId }: BlogFormProps) {
         response?: { data?: { message?: string; errors?: { path: string; message: string }[] } };
       };
       if (err.response?.data?.errors && err.response.data.errors.length > 0) {
-        err.response.data.errors.forEach((e) => toasty(`${e.path}, ${e.message}`));
+        setSubmitError(
+          `Please correct the following: ${err.response.data.errors
+            .map((item) => `${item.path}: ${item.message}`)
+            .join(" ")}`,
+        );
         return;
       }
-      toasty(err.response?.data?.message ?? "Failed to save blog");
+      setSubmitError(err.response?.data?.message ?? "Failed to save blog. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -149,6 +263,128 @@ export default function BlogForm({ mode, initialData, blogId }: BlogFormProps) {
       const err = error as { response?: { data?: { message?: string } } };
       toasty(err.response?.data?.message ?? "Image upload failed");
       throw error;
+    }
+  };
+
+  const handleDocxImport = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    input.value = "";
+
+    if (!file) return;
+    setDocxImportNotice("");
+
+    if (!file.name.toLowerCase().endsWith(".docx")) {
+      setDocxImportNotice("Choose a .docx file. Older .doc files are not supported.");
+      return;
+    }
+
+    if (file.type.toLowerCase() !== DOCX_MIME_TYPE) {
+      setDocxImportNotice("This file has an unexpected type. Choose a valid .docx document.");
+      return;
+    }
+
+    if (file.size > MAX_DOCX_SIZE) {
+      setDocxImportNotice("The .docx file must be 10 MB or smaller.");
+      return;
+    }
+
+    setImportingDocx(true);
+    setDocxImportNotice("Checking document...");
+
+    try {
+      const arrayBuffer = await file.arrayBuffer();
+      const signature = new Uint8Array(arrayBuffer, 0, Math.min(arrayBuffer.byteLength, 4));
+      const isZip =
+        signature.length === 4 &&
+        signature[0] === 0x50 &&
+        signature[1] === 0x4b &&
+        signature[2] === 0x03 &&
+        signature[3] === 0x04;
+
+      if (!isZip) {
+        setDocxImportNotice("This file is not a valid .docx document.");
+        return;
+      }
+
+      if (blogContent.content.trim() && !window.confirm("Replace the current blog content with this document?")) {
+        setDocxImportNotice("Import cancelled; your current content was kept.");
+        return;
+      }
+
+      setDocxImportNotice("Converting document and uploading embedded images...");
+      const { default: mammoth } = await import("mammoth");
+      let failedImageUploads = 0;
+      let imageCount = 0;
+
+      const result = await mammoth.convertToHtml(
+        { arrayBuffer },
+        {
+          externalFileAccess: false,
+          styleMap: [
+            "p[style-name='Heading 1'] => h1:fresh",
+            "p[style-name='Heading 2'] => h2:fresh",
+            "p[style-name='Heading 3'] => h3:fresh",
+            "u => u",
+          ],
+          convertImage: mammoth.images.imgElement(async (image) => {
+            try {
+              if (!image.contentType.startsWith("image/")) {
+                throw new Error("Unsupported embedded image type");
+              }
+
+              const imageBuffer = await image.readAsArrayBuffer();
+              const extension = image.contentType.split("/")[1]?.split("+")[0]?.replace(/[^a-z0-9]/gi, "") || "bin";
+              const imageFile = new File([imageBuffer], `docx-image-${++imageCount}.${extension}`, {
+                type: image.contentType,
+              });
+              const formData = new FormData();
+              formData.append("image", imageFile);
+              formData.append("path", "blogs");
+
+              const { data } = await axiosInstance.post<{ url?: string }>("/image-to-url", formData, {
+                withCredentials: true,
+              });
+              if (!data.url || getUrlProtocol(data.url) !== "https:") {
+                throw new Error("Image upload did not return an HTTPS URL");
+              }
+
+              return { src: data.url };
+            } catch {
+              failedImageUploads += 1;
+              return { src: "" };
+            }
+          }),
+        },
+      );
+
+      const sanitized = await sanitizeImportedDocxHtml(result.value);
+      if (sanitized.html.includes("data:image/")) {
+        throw new Error("Converted content still contains an embedded image instead of an uploaded URL.");
+      }
+
+      updateField("content", sanitized.html);
+      const notices = result.messages.map((message) => message.message);
+      if (sanitized.unsupportedTags.length > 0) {
+        notices.push(`Unsupported elements were stripped: ${sanitized.unsupportedTags.join(", ")}.`);
+      }
+      if (failedImageUploads > 0) {
+        notices.push(`${failedImageUploads} embedded image(s) could not be uploaded and were skipped.`);
+      }
+      if (sanitized.droppedMergedCells) {
+        notices.push("Merged table cells were imported as regular cells.");
+      }
+
+      setDocxImportNotice(
+        notices.length > 0
+          ? `Imported with notes: ${notices.join(" ")}`
+          : "DOCX imported. Review the content before publishing.",
+      );
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "An unexpected error occurred.";
+      setDocxImportNotice(`Could not import this .docx file: ${message}`);
+    } finally {
+      setImportingDocx(false);
     }
   };
 
@@ -270,10 +506,34 @@ export default function BlogForm({ mode, initialData, blogId }: BlogFormProps) {
         <div className="mb-3 flex items-center justify-between">
           <label className={labelBaseClass}>Content</label>
 
-          <span className="text-[10px] font-mono uppercase tracking-widest text-neutral-500 dark:text-neutral-400">
-            Rich Text
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="text-[10px] font-mono uppercase tracking-widest text-neutral-500 dark:text-neutral-400">
+              Rich Text
+            </span>
+            <button
+              type="button"
+              onClick={() => docxInputRef.current?.click()}
+              disabled={importingDocx}
+              className="cursor-target border border-black/20 dark:border-white/20 px-3 py-1.5 text-[10px] uppercase font-display tracking-wider text-neutral-700 dark:text-neutral-300 hover:border-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {importingDocx ? "Importing..." : "Import .docx"}
+            </button>
+            <input
+              ref={docxInputRef}
+              type="file"
+              accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              onChange={handleDocxImport}
+              disabled={importingDocx}
+              className="sr-only"
+            />
+          </div>
         </div>
+
+        {docxImportNotice && (
+          <p className="mb-3 text-xs text-neutral-600 dark:text-neutral-400" role="status" aria-live="polite">
+            {docxImportNotice}
+          </p>
+        )}
 
         <div className="masc-blog-editor relative rounded-sm border border-black/20 dark:border-white/20 bg-white/70 dark:bg-[#040816]/80">
           <BlogEditor
@@ -296,12 +556,22 @@ export default function BlogForm({ mode, initialData, blogId }: BlogFormProps) {
         <button
           type="button"
           onClick={handleSubmit}
-          disabled={loading || uploadingImage || !blogContent.bannerUrl}
+          disabled={loading || uploadingImage || importingDocx}
           className="cursor-target border border-black/20 dark:border-white/20 hover:border-[var(--accent)] hover:shadow-[var(--btn-glow)] px-6 py-2.5 text-xs md:text-sm uppercase font-display tracking-wider text-neutral-900 dark:text-white hover:bg-black/5 dark:hover:bg-white/5 rounded-sm transition-all disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {loading ? "Saving..." : mode === "create" ? "Publish Blog" : "Save Changes"}
         </button>
       </div>
+
+      {submitError && (
+        <p
+          className="border border-red-500/30 bg-red-500/5 px-4 py-3 text-sm text-red-700 dark:text-red-300"
+          role="alert"
+          aria-live="assertive"
+        >
+          {submitError}
+        </p>
+      )}
     </div>
   );
 }
