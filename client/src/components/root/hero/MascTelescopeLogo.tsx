@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { motion, useMotionValue, useSpring } from "motion/react";
+import { motion, useMotionValue, useSpring, useReducedMotion } from "motion/react";
 import { useCoverStore } from "@/store/cover";
 import { useThemeStore } from "@/store/theme";
 import { setTelescopeAngleDeg, useTelescopeSpotlightStore } from "@/store/telescope";
@@ -12,12 +12,76 @@ const SPOTLIGHT_COOLDOWN_MS = 30000;
 const SPOTLIGHT_STEP_MS = 650;
 const SPOTLIGHT_TARGETS = ["events", "blogs", "register", "menu"] as const;
 
+interface EmissionLine {
+  element: string;
+  label: string;
+  color: string;
+  secondary: string;
+}
+
+const EMISSION_LINES: EmissionLine[] = [
+  { element: "Li", label: "Li I · 670.8 nm", color: "#C62828", secondary: "#36566F" },
+  { element: "Cu", label: "Cu I · 510.6 nm", color: "#0F766E", secondary: "#36566F" },
+  { element: "Na", label: "Na D₂ · 589.0 nm", color: "#B45309", secondary: "#36566F" },
+  { element: "K", label: "K I · 404.4 nm", color: "#6D28D9", secondary: "#36566F" },
+];
+
+interface ColorimetricPulse {
+  id: number;
+  x: number;
+  y: number;
+  line: EmissionLine;
+}
+
 export const MascTelescopeLogo = () => {
   const { setHovered } = useCoverStore();
   const { theme } = useThemeStore();
   const isLight = theme === "light";
+  const prefersReducedMotion = useReducedMotion();
   const containerRef = useRef<HTMLDivElement>(null);
+  const telescopeBoxRef = useRef<HTMLDivElement>(null);
   const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pulseIdRef = useRef(0);
+  const emissionIdxRef = useRef(0);
+  const pulseTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const [pulses, setPulses] = useState<ColorimetricPulse[]>([]);
+
+  useEffect(() => {
+    const timers = pulseTimersRef.current;
+    return () => {
+      for (const timer of timers) {
+        clearTimeout(timer);
+      }
+    };
+  }, []);
+
+  const triggerColorimetricPulse = () => {
+    if (!isLight) return;
+
+    const boxEl = telescopeBoxRef.current;
+    const apertureEl = document.getElementById("masc-telescope-aperture");
+
+    let originX = boxEl ? boxEl.clientWidth * 0.28 : 24;
+    let originY = boxEl ? boxEl.clientHeight * 0.26 : 24;
+
+    if (boxEl && apertureEl) {
+      const boxRect = boxEl.getBoundingClientRect();
+      const apRect = apertureEl.getBoundingClientRect();
+      originX = apRect.left + apRect.width * 0.5 - boxRect.left;
+      originY = apRect.top + apRect.height * 0.5 - boxRect.top;
+    }
+
+    const line = EMISSION_LINES[emissionIdxRef.current % EMISSION_LINES.length];
+    emissionIdxRef.current += 1;
+
+    const id = ++pulseIdRef.current;
+    setPulses((prev) => [...prev.slice(-3), { id, x: originX, y: originY, line }]);
+
+    const cleanupTimer = setTimeout(() => {
+      setPulses((prev) => prev.filter((p) => p.id !== id));
+    }, 1150);
+    pulseTimersRef.current.push(cleanupTimer);
+  };
 
   // Smooth mouse tilt tracking for the telescope optical tube
   // Resting angle is -142 deg (pointing up-left, classic MASC 'A' pose)
@@ -241,12 +305,14 @@ export const MascTelescopeLogo = () => {
     >
       {/* Mathematical, Physical & Chemical Constants subtle watermark */}
       <div
-        className={`absolute -top-12 inset-x-0 flex justify-between items-center px-4 md:px-12 pointer-events-none text-[11px] sm:text-xs font-mono tracking-widest select-none transition-colors duration-300 ${isLight ? "text-neutral-500/60" : "text-neutral-400/30"
+        className={`absolute -top-12 inset-x-0 flex justify-between items-center px-4 md:px-12 pointer-events-none text-[11px] sm:text-xs font-mono tracking-widest select-none transition-colors duration-300 ${isLight ? "text-[#36566F]/75" : "text-neutral-400/30"
           }`}
       >
-        <span>e^(iπ) + 1 = 0</span>
-        <span className="hidden sm:inline">∇ × E = -∂B/∂t</span>
-        <span>ΔG = ΔH - TΔS</span>
+        <span>{isLight ? "A = εbc" : "e^(iπ) + 1 = 0"}</span>
+        <span className="hidden sm:inline">
+          {isLight ? "Ĥψ = Eψ" : "∇ × E = -∂B/∂t"}
+        </span>
+        <span>{isLight ? "S = k_B ln Ω" : "ΔG = ΔH - TΔS"}</span>
       </div>
 
       {/* Main M A S C Layout */}
@@ -266,8 +332,65 @@ export const MascTelescopeLogo = () => {
         {/* Letter A: Astronomical Telescope with firmly grounded tripod & smoothly pivoting optical tube */}
         <div
           id="masc-telescope-clickable"
+          ref={telescopeBoxRef}
+          onClick={triggerColorimetricPulse}
           className="cursor-target relative flex items-center justify-center h-[clamp(4.8rem,14vw,9.5rem)] w-[clamp(4.2rem,12vw,8.5rem)] -translate-y-2 sm:-translate-y-3 md:-translate-y-4 cursor-pointer group shrink-0"
         >
+          {/* Light Mode atomic emission spectrum pulse emitted from telescope aperture */}
+          {isLight &&
+            pulses.map((pulse) => (
+              <React.Fragment key={pulse.id}>
+                <motion.span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute z-20 rounded-full"
+                  style={{
+                    left: pulse.x,
+                    top: pulse.y,
+                    width: 34,
+                    height: 34,
+                    marginLeft: -17,
+                    marginTop: -17,
+                    border: `1.5px solid ${pulse.line.color}`,
+                    boxShadow: `0 0 0 1px ${pulse.line.secondary}44, inset 0 0 10px ${pulse.line.color}26`,
+                  }}
+                  initial={
+                    prefersReducedMotion
+                      ? { scale: 1, opacity: 0.6 }
+                      : { scale: 0.35, opacity: 0.85, borderColor: pulse.line.color }
+                  }
+                  animate={
+                    prefersReducedMotion
+                      ? { scale: 1, opacity: 0 }
+                      : { scale: 2.6, opacity: 0, borderColor: pulse.line.secondary }
+                  }
+                  transition={{ duration: prefersReducedMotion ? 0.4 : 0.85, ease: "easeOut" }}
+                />
+                <motion.span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute z-30 whitespace-nowrap font-mono text-[9px] sm:text-[10px] font-semibold tracking-wider px-1.5 py-0.5 rounded-sm bg-[#f6f4ed]/90 border"
+                  style={{
+                    left: pulse.x,
+                    top: pulse.y - 24,
+                    color: pulse.line.color,
+                    borderColor: `${pulse.line.color}40`,
+                    transform: "translateX(-50%)",
+                  }}
+                  initial={
+                    prefersReducedMotion
+                      ? { opacity: 0.9, y: 0 }
+                      : { opacity: 0, y: 4 }
+                  }
+                  animate={
+                    prefersReducedMotion
+                      ? { opacity: 0, y: 0 }
+                      : { opacity: [0, 1, 1, 0], y: -16 }
+                  }
+                  transition={{ duration: 1.1, ease: "easeOut", times: [0, 0.15, 0.72, 1] }}
+                >
+                  {pulse.line.label}
+                </motion.span>
+              </React.Fragment>
+            ))}
           <div
             className={`relative z-10 w-full h-full flex items-center justify-center transition-all duration-300 ${isLight
               ? "drop-shadow-[0_2px_8px_rgba(0,0,0,0.2)]"

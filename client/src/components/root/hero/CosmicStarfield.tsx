@@ -16,13 +16,18 @@ interface Star {
   glowFactor: number;
 }
 
-interface HorizontalBeam {
+type MoleculeKind = "benzene" | "caffeine" | "aspirin" | "methane" | "water" | "co2" | "orbital2p";
+
+interface Molecule {
   x: number;
   y: number;
-  length: number;
-  speed: number;
-  alpha: number;
-  thickness: number;
+  vx: number;
+  vy: number;
+  angle: number;
+  vAngle: number;
+  scale: number;
+  kind: MoleculeKind;
+  glowFactor: number;
 }
 
 export const CosmicStarfield: React.FC<{
@@ -58,7 +63,7 @@ export const CosmicStarfield: React.FC<{
       canvas.height = Math.floor(h * dpr);
 
       initStars();
-      initLightBeams();
+      initMolecules();
     };
 
     // Minimal, natural star collection - evenly distributed across the entire cosmos
@@ -93,20 +98,405 @@ export const CosmicStarfield: React.FC<{
       }
     };
 
-    // Horizontal speed lines for Light Mode
-    const hBeams: HorizontalBeam[] = [];
-    const initLightBeams = () => {
-      hBeams.length = 0;
-      const count = Math.floor(height / 45);
+    // Floating blueprint molecules & quantum orbitals for Light Mode Optical Spectrometer
+    const molecules: Molecule[] = [];
+    const moleculeKinds: MoleculeKind[] = [
+      "caffeine",
+      "methane",
+      "aspirin",
+      "orbital2p",
+      "water",
+      "co2",
+      "benzene",
+    ];
+
+    const initMolecules = () => {
+      molecules.length = 0;
+      const isMobile = width < 640;
+      const count = isMobile ? 7 : 14;
+
       for (let i = 0; i < count; i++) {
-        hBeams.push({
-          x: Math.random() * width * 1.5 - width * 0.5,
-          y: (i + 1) * (height / (count + 1)),
-          length: Math.random() * 180 + 80,
-          speed: Math.random() * 3.5 + 2.5,
-          alpha: Math.random() * 0.18 + 0.08,
-          thickness: Math.random() * 1.2 + 0.6,
+        // Spread around perimeter and mid-sky while keeping bottom horizon bar unobstructed
+        const edgeBand = i % 3;
+        let x = Math.random() * width;
+        let y = 76 + Math.random() * Math.max(120, height * 0.74 - 76);
+
+        if (!isMobile && edgeBand === 0) {
+          x = Math.random() * (width * 0.28);
+        } else if (!isMobile && edgeBand === 1) {
+          x = width * 0.72 + Math.random() * (width * 0.28);
+        }
+
+        molecules.push({
+          x,
+          y,
+          vx: (Math.random() - 0.5) * 0.14,
+          vy: (Math.random() - 0.5) * 0.12,
+          angle: Math.random() * Math.PI * 2,
+          vAngle: (Math.random() - 0.5) * 0.0022,
+          scale: isMobile ? 0.72 + Math.random() * 0.18 : 0.88 + Math.random() * 0.24,
+          kind: moleculeKinds[i % moleculeKinds.length],
+          glowFactor: 0,
         });
+      }
+    };
+
+    const drawAtomLabel = (
+      label: string,
+      lx: number,
+      ly: number,
+      alpha: number,
+      accent = false,
+      fontSize = 10
+    ) => {
+      if (alpha <= 0.03) return;
+      ctx.save();
+      ctx.font = `600 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = accent
+        ? `rgba(198, 40, 40, ${alpha})`
+        : `rgba(23, 37, 56, ${alpha})`;
+      ctx.fillText(label, lx, ly);
+      ctx.restore();
+    };
+
+    const drawSpectroTag = (text: string, worldX: number, worldY: number, alpha: number) => {
+      if (alpha <= 0.12) return;
+      ctx.save();
+      ctx.font = "600 9.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+      const metrics = ctx.measureText(text);
+      const padX = 5;
+      const boxW = metrics.width + padX * 2;
+      const boxH = 15;
+      ctx.fillStyle = `rgba(246, 244, 237, ${alpha * 0.9})`;
+      ctx.strokeStyle = `rgba(198, 40, 40, ${alpha * 0.45})`;
+      ctx.lineWidth = 0.85;
+      ctx.beginPath();
+      ctx.roundRect(worldX - boxW / 2, worldY - boxH / 2, boxW, boxH, 2.5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = `rgba(198, 40, 40, ${alpha * 0.95})`;
+      ctx.fillText(text, worldX, worldY + 0.5);
+      ctx.restore();
+    };
+
+    const drawMolecule = (m: Molecule, beamLit: number) => {
+      const s = m.scale;
+      const restAlpha = 0.14;
+      const strokeAlpha = restAlpha + beamLit * 0.46;
+      const labelAlpha = beamLit * 0.92;
+
+      ctx.save();
+      ctx.translate(m.x, m.y);
+      ctx.rotate(m.angle);
+
+      const bondStroke = beamLit > 0.25
+        ? `rgba(23, 37, 56, ${strokeAlpha})`
+        : `rgba(54, 86, 111, ${strokeAlpha})`;
+      const highlightStroke = `rgba(198, 40, 40, ${0.12 + beamLit * 0.58})`;
+
+      ctx.lineWidth = 1.15 + beamLit * 0.45;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      let tagText = "";
+      let tagOffsetY = 28 * s;
+
+      if (m.kind === "benzene") {
+        const r = 17 * s;
+        ctx.beginPath();
+        for (let k = 0; k < 6; k++) {
+          const a = (Math.PI / 3) * k;
+          const px = Math.cos(a) * r;
+          const py = Math.sin(a) * r;
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.strokeStyle = bondStroke;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.56, 0, Math.PI * 2);
+        ctx.strokeStyle = highlightStroke;
+        ctx.setLineDash([3, 3]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        if (labelAlpha > 0.08) {
+          ctx.rotate(-m.angle);
+          drawAtomLabel("π", 0, 0, labelAlpha * 0.9, true);
+        }
+        tagText = "λmax 254 nm · π→π*";
+        tagOffsetY = 27 * s;
+      } else if (m.kind === "caffeine") {
+        // Fused xanthine purine skeleton (6-ring pyrimidinedione + 5-ring imidazole)
+        const r6 = 13 * s;
+        const hexPts = [
+          { x: -r6 * 1.4, y: -r6 * 0.5 },
+          { x: -r6 * 0.55, y: -r6 },
+          { x: r6 * 0.3, y: -r6 * 0.5 },
+          { x: r6 * 0.3, y: r6 * 0.5 },
+          { x: -r6 * 0.55, y: r6 },
+          { x: -r6 * 1.4, y: r6 * 0.5 },
+        ];
+        ctx.strokeStyle = bondStroke;
+        ctx.beginPath();
+        hexPts.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+        ctx.closePath();
+        ctx.stroke();
+
+        // Fused 5-membered imidazole ring on right
+        const imiTop = { x: r6 * 1.15, y: -r6 * 0.78 };
+        const imiTip = { x: r6 * 1.68, y: 0 };
+        const imiBot = { x: r6 * 1.15, y: r6 * 0.78 };
+        ctx.beginPath();
+        ctx.moveTo(hexPts[2].x, hexPts[2].y);
+        ctx.lineTo(imiTop.x, imiTop.y);
+        ctx.lineTo(imiTip.x, imiTip.y);
+        ctx.lineTo(imiBot.x, imiBot.y);
+        ctx.lineTo(hexPts[3].x, hexPts[3].y);
+        ctx.stroke();
+
+        // Methyl substituents & carbonyl double bonds (=O)
+        ctx.beginPath();
+        // N-methyls
+        ctx.moveTo(hexPts[0].x, hexPts[0].y);
+        ctx.lineTo(hexPts[0].x - 8 * s, hexPts[0].y - 5 * s);
+        ctx.moveTo(hexPts[4].x, hexPts[4].y);
+        ctx.lineTo(hexPts[4].x, hexPts[4].y + 9 * s);
+        ctx.moveTo(imiTop.x, imiTop.y);
+        ctx.lineTo(imiTop.x + 6 * s, imiTop.y - 7 * s);
+        // Carbonyl =O at top-center & bottom-left
+        ctx.moveTo(hexPts[1].x - 1.5 * s, hexPts[1].y);
+        ctx.lineTo(hexPts[1].x - 1.5 * s, hexPts[1].y - 8 * s);
+        ctx.moveTo(hexPts[1].x + 1.5 * s, hexPts[1].y);
+        ctx.lineTo(hexPts[1].x + 1.5 * s, hexPts[1].y - 8 * s);
+        ctx.moveTo(hexPts[5].x - 2 * s, hexPts[5].y + 1 * s);
+        ctx.lineTo(hexPts[5].x - 9 * s, hexPts[5].y + 5 * s);
+        ctx.moveTo(hexPts[5].x - 0.5 * s, hexPts[5].y + 3 * s);
+        ctx.lineTo(hexPts[5].x - 7.5 * s, hexPts[5].y + 7 * s);
+        ctx.stroke();
+
+        if (labelAlpha > 0.08) {
+          ctx.fillStyle = highlightStroke;
+          for (const np of [hexPts[0], hexPts[4], imiTop, imiBot]) {
+            ctx.beginPath();
+            ctx.arc(np.x, np.y, 2 * s, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        tagText = "C₈H₁₀N₄O₂ · 273 nm";
+        tagOffsetY = 26 * s;
+      } else if (m.kind === "aspirin") {
+        // Benzene core + carboxylic acid (-COOH) + acetyl ester (-OCOCH3)
+        const r = 13 * s;
+        ctx.strokeStyle = bondStroke;
+        ctx.beginPath();
+        for (let k = 0; k < 6; k++) {
+          const a = (Math.PI / 3) * k;
+          const px = Math.cos(a) * r;
+          const py = Math.sin(a) * r;
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.54, 0, Math.PI * 2);
+        ctx.strokeStyle = highlightStroke;
+        ctx.setLineDash([2.5, 2.5]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Ortho carboxylic acid + ester arms
+        ctx.strokeStyle = bondStroke;
+        ctx.beginPath();
+        ctx.moveTo(r, 0);
+        ctx.lineTo(r + 10 * s, -4 * s);
+        ctx.lineTo(r + 16 * s, 3 * s);
+        ctx.moveTo(r + 9 * s, -4 * s);
+        ctx.lineTo(r + 9 * s, -12 * s);
+        ctx.moveTo(r + 11.5 * s, -4 * s);
+        ctx.lineTo(r + 11.5 * s, -12 * s);
+
+        const vx = Math.cos(Math.PI / 3) * r;
+        const vy = Math.sin(Math.PI / 3) * r;
+        ctx.moveTo(vx, vy);
+        ctx.lineTo(vx + 7 * s, vy + 7 * s);
+        ctx.lineTo(vx + 15 * s, vy + 4 * s);
+        ctx.lineTo(vx + 20 * s, vy + 10 * s);
+        ctx.stroke();
+
+        tagText = "C₉H₈O₄ · 1750 cm⁻¹";
+        tagOffsetY = 27 * s;
+      } else if (m.kind === "methane") {
+        // Cram tetrahedral stereochemistry: 2 planar bonds, 1 solid wedge, 1 hashed wedge
+        const arm = 18 * s;
+        ctx.strokeStyle = bondStroke;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, -arm); // Axial H
+        ctx.moveTo(0, 0);
+        ctx.lineTo(arm * 0.94, arm * 0.34); // In-plane equatorial H
+        ctx.stroke();
+
+        // Solid wedged bond (coming toward viewer)
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(-arm * 0.72, arm * 0.68);
+        ctx.lineTo(-arm * 0.52, arm * 0.84);
+        ctx.closePath();
+        ctx.fillStyle = bondStroke;
+        ctx.fill();
+
+        // Hashed wedge bond (receding behind plane)
+        const hx = -arm * 0.88;
+        const hy = arm * 0.22;
+        ctx.strokeStyle = highlightStroke;
+        for (let step = 1; step <= 4; step++) {
+          const frac = step / 4;
+          const halfW = frac * 2.6 * s;
+          const px = hx * frac;
+          const py = hy * frac;
+          ctx.beginPath();
+          ctx.moveTo(px - halfW * 0.3, py - halfW);
+          ctx.lineTo(px + halfW * 0.3, py + halfW);
+          ctx.stroke();
+        }
+
+        if (labelAlpha > 0.08) {
+          const invAngle = -m.angle;
+          ctx.save();
+          ctx.translate(0, -arm - 7 * s);
+          ctx.rotate(invAngle);
+          drawAtomLabel("H", 0, 0, labelAlpha);
+          ctx.restore();
+        }
+        tagText = "CH₄ · 109.5° sp³";
+        tagOffsetY = 26 * s;
+      } else if (m.kind === "water") {
+        // True 104.5° bent geometry + lone pair dots
+        const arm = 18 * s;
+        const halfAngle = (104.5 * Math.PI) / 360;
+        const h1x = Math.cos(-halfAngle) * arm;
+        const h1y = Math.sin(-halfAngle) * arm;
+        const h2x = Math.cos(halfAngle) * arm;
+        const h2y = Math.sin(halfAngle) * arm;
+
+        ctx.beginPath();
+        ctx.moveTo(h1x, h1y);
+        ctx.lineTo(0, 0);
+        ctx.lineTo(h2x, h2y);
+        ctx.strokeStyle = bondStroke;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(0, 0, 3 * s, 0, Math.PI * 2);
+        ctx.fillStyle = highlightStroke;
+        ctx.fill();
+
+        // Two non-bonding lone-pair dots behind O
+        if (labelAlpha > 0.08) {
+          ctx.fillStyle = `rgba(54, 86, 111, ${labelAlpha * 0.75})`;
+          ctx.beginPath();
+          ctx.arc(-6 * s, -2.5 * s, 1.3 * s, 0, Math.PI * 2);
+          ctx.arc(-6 * s, 2.5 * s, 1.3 * s, 0, Math.PI * 2);
+          ctx.fill();
+
+          const invAngle = -m.angle;
+          ctx.save();
+          ctx.translate(h1x + 6 * s, h1y);
+          ctx.rotate(invAngle);
+          drawAtomLabel("H", 0, 0, labelAlpha);
+          ctx.restore();
+          ctx.save();
+          ctx.translate(h2x + 6 * s, h2y);
+          ctx.rotate(invAngle);
+          drawAtomLabel("H", 0, 0, labelAlpha);
+          ctx.restore();
+        }
+        tagText = "104.5° · 3400 cm⁻¹";
+        tagOffsetY = 24 * s;
+      } else if (m.kind === "co2") {
+        const span = 21 * s;
+        const d = 2.3 * s;
+        ctx.strokeStyle = bondStroke;
+        ctx.beginPath();
+        ctx.moveTo(-span, -d);
+        ctx.lineTo(span, -d);
+        ctx.moveTo(-span, d);
+        ctx.lineTo(span, d);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(0, 0, 2.8 * s, 0, Math.PI * 2);
+        ctx.fillStyle = highlightStroke;
+        ctx.fill();
+
+        if (labelAlpha > 0.08) {
+          const invAngle = -m.angle;
+          ctx.save();
+          ctx.translate(-span - 8 * s, 0);
+          ctx.rotate(invAngle);
+          drawAtomLabel("O", 0, 0, labelAlpha, true);
+          ctx.restore();
+          ctx.save();
+          ctx.translate(span + 8 * s, 0);
+          ctx.rotate(invAngle);
+          drawAtomLabel("O", 0, 0, labelAlpha, true);
+          ctx.restore();
+        }
+        tagText = "CO₂ · ν₃ 2349 cm⁻¹";
+        tagOffsetY = 20 * s;
+      } else {
+        // Quantum 2p orbital nodal contour (+ and - phase lobes)
+        const lobeR = 13 * s;
+        ctx.strokeStyle = bondStroke;
+        ctx.beginPath();
+        ctx.ellipse(-lobeR * 0.72, 0, lobeR * 0.72, lobeR * 0.44, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = highlightStroke;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.ellipse(lobeR * 0.72, 0, lobeR * 0.72, lobeR * 0.44, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Nodal plane tick
+        ctx.strokeStyle = `rgba(54, 86, 111, ${strokeAlpha * 0.65})`;
+        ctx.beginPath();
+        ctx.moveTo(0, -10 * s);
+        ctx.lineTo(0, 10 * s);
+        ctx.stroke();
+
+        if (labelAlpha > 0.08) {
+          const invAngle = -m.angle;
+          ctx.save();
+          ctx.translate(-lobeR * 0.72, 0);
+          ctx.rotate(invAngle);
+          drawAtomLabel("+", 0, 0, labelAlpha, false, 9);
+          ctx.restore();
+          ctx.save();
+          ctx.translate(lobeR * 0.72, 0);
+          ctx.rotate(invAngle);
+          drawAtomLabel("−", 0, 0, labelAlpha, true, 9);
+          ctx.restore();
+        }
+        tagText = "ψ₂p · l = 1";
+        tagOffsetY = 22 * s;
+      }
+
+      ctx.restore();
+
+      if (tagText && beamLit > 0.14) {
+        drawSpectroTag(tagText, m.x, m.y + tagOffsetY, Math.min(1, beamLit * 1.15));
       }
     };
 
@@ -127,41 +517,6 @@ export const CosmicStarfield: React.FC<{
       ctx.save();
       ctx.scale(dpr, dpr);
 
-      // LIGHT MODE
-      if (isLight) {
-        ctx.clearRect(0, 0, width, height);
-
-        for (const b of hBeams) {
-          b.x += b.speed;
-          if (b.x > width + b.length) {
-            b.x = -b.length - Math.random() * 100;
-            b.speed = Math.random() * 4 + 2.5;
-          }
-
-          const grad = ctx.createLinearGradient(b.x - b.length, b.y, b.x, b.y);
-          grad.addColorStop(0, "transparent");
-          grad.addColorStop(0.8, "rgba(15, 23, 42, 0.08)");
-          grad.addColorStop(1, "rgba(15, 23, 42, 0.18)");
-
-          ctx.beginPath();
-          ctx.moveTo(b.x - b.length, b.y);
-          ctx.lineTo(b.x, b.y);
-          ctx.strokeStyle = grad;
-          ctx.lineWidth = b.thickness;
-          ctx.stroke();
-
-          ctx.beginPath();
-          ctx.arc(b.x, b.y, b.thickness, 0, Math.PI * 2);
-          ctx.fillStyle = "rgba(15, 23, 42, 0.22)";
-          ctx.fill();
-        }
-
-        ctx.restore();
-        animationFrameId = requestAnimationFrame(render);
-        return;
-      }
-
-      // DARK MODE: Clean transparent canvas over the ambient midnight grid
       ctx.clearRect(0, 0, width, height);
 
       // Telescope mount pivot location & objective aperture - dynamically calibrated to SVG hardware
@@ -209,7 +564,193 @@ export const CosmicStarfield: React.FC<{
       const coneLeftX = apertureX + Math.cos(leftAngle) * beamRange;
       const coneLeftY = apertureY + Math.sin(leftAngle) * beamRange;
 
-      // Soft volumetric starlight cone emerging from telescope objective
+      // LIGHT MODE: Optical Spectrometer Probe + Skeletal Molecules + Aromatic Easter Egg
+      if (isLight) {
+        // Translucent steel-blue & crimson optical spectrometer beam emerging from aperture
+        const specGrad = ctx.createRadialGradient(
+          apertureX,
+          apertureY,
+          Math.max(4, tubeLength * 0.2),
+          apertureX,
+          apertureY,
+          beamRange
+        );
+        specGrad.addColorStop(0, "rgba(198, 40, 40, 0.14)");
+        specGrad.addColorStop(0.24, "rgba(54, 86, 111, 0.11)");
+        specGrad.addColorStop(0.65, "rgba(88, 125, 151, 0.045)");
+        specGrad.addColorStop(1, "transparent");
+
+        ctx.beginPath();
+        ctx.moveTo(apertureX, apertureY);
+        ctx.lineTo(coneLeftX, coneLeftY);
+        ctx.arc(apertureX, apertureY, beamRange, leftAngle, rightAngle);
+        ctx.closePath();
+        ctx.fillStyle = specGrad;
+        ctx.fill();
+
+        // Crisp spectrometer center optical ray
+        const specCenterLine = ctx.createLinearGradient(
+          apertureX,
+          apertureY,
+          beamTipX,
+          beamTipY
+        );
+        specCenterLine.addColorStop(0, "rgba(198, 40, 40, 0.42)");
+        specCenterLine.addColorStop(0.32, "rgba(54, 86, 111, 0.22)");
+        specCenterLine.addColorStop(1, "transparent");
+
+        ctx.beginPath();
+        ctx.moveTo(apertureX, apertureY);
+        ctx.lineTo(beamTipX, beamTipY);
+        ctx.strokeStyle = specCenterLine;
+        ctx.lineWidth = 1.05;
+        ctx.setLineDash([6, 4]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Aperture spectrometer lens ring
+        ctx.beginPath();
+        ctx.arc(apertureX, apertureY, 6, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(198, 40, 40, 0.38)";
+        ctx.lineWidth = 1.25;
+        ctx.stroke();
+
+        // Hidden Aromatic Benzene Easter Egg at -142 deg (clamped safely below Navbar)
+        let lightAngleDist = Math.abs(currentBeamAngle - restingAngle);
+        while (lightAngleDist > Math.PI) lightAngleDist = Math.PI * 2 - lightAngleDist;
+
+        const isChemAligned = lightAngleDist < 0.22;
+
+        // Live optical wavelength telemetry along the beam ray (254 nm locks onto Benzene pi->pi*)
+        let signedDeg = ((currentBeamAngle - restingAngle) * 180) / Math.PI;
+        while (signedDeg > 180) signedDeg -= 360;
+        while (signedDeg < -180) signedDeg += 360;
+        const tunedNm = Math.abs(lightAngleDist) < 0.08
+          ? 254
+          : Math.round(Math.min(680, Math.max(205, 254 + signedDeg * 2.8)));
+
+        const telemetryDist = Math.min(82, Math.max(54, beamRange * 0.16));
+        const tx = apertureX + Math.cos(currentBeamAngle) * telemetryDist;
+        const ty = apertureY + Math.sin(currentBeamAngle) * telemetryDist;
+        const telemetryLabel = tunedNm === 254 ? "λ 254 nm · π→π*" : `λ ${tunedNm} nm`;
+
+        ctx.save();
+        ctx.font = "600 9.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = tunedNm === 254 ? "rgba(198, 40, 40, 0.72)" : "rgba(54, 86, 111, 0.58)";
+        ctx.fillText(telemetryLabel, tx, ty - 11);
+        ctx.restore();
+        const chemTargetFade = isChemAligned ? 0.92 : 0;
+        constellationFadeRef.current += (chemTargetFade - constellationFadeRef.current) * 0.06;
+        const chemFade = constellationFadeRef.current;
+
+        const cScale = width < 640 ? 0.78 : 1;
+        const minTopClearance = 96;
+        const minCenterY = minTopClearance + 28 * cScale;
+        const minLeftMargin = 54 * cScale + 18;
+        const maxDistY = (pivotY - minCenterY) / Math.abs(Math.sin(restingAngle));
+        const maxDistX = (pivotX - minLeftMargin) / Math.abs(Math.cos(restingAngle));
+        const restingDist = Math.max(
+          75,
+          Math.min(Math.min(width, height) * 0.34, maxDistY, maxDistX)
+        );
+        const cx = pivotX + Math.cos(restingAngle) * restingDist;
+        const cy = pivotY + Math.sin(restingAngle) * restingDist;
+
+        // Faint resting blueprint + full crimson/slate illumination on -142 deg lock
+        const ringAlpha = 0.07 + chemFade * 0.68;
+        const ringRadius = 26 * cScale;
+        ctx.save();
+        ctx.beginPath();
+        for (let k = 0; k < 6; k++) {
+          const a = (Math.PI / 3) * k - Math.PI / 6;
+          const vx = cx + Math.cos(a) * ringRadius;
+          const vy = cy + Math.sin(a) * ringRadius;
+          if (k === 0) ctx.moveTo(vx, vy);
+          else ctx.lineTo(vx, vy);
+        }
+        ctx.closePath();
+        ctx.strokeStyle =
+          chemFade > 0.15
+            ? `rgba(23, 37, 56, ${ringAlpha})`
+            : `rgba(54, 86, 111, ${ringAlpha})`;
+        ctx.lineWidth = chemFade > 0.15 ? 1.45 : 1.0;
+        ctx.setLineDash(chemFade > 0.15 ? [] : [4, 5]);
+        ctx.stroke();
+
+        // Inner resonance ring
+        ctx.beginPath();
+        ctx.arc(cx, cy, ringRadius * 0.62, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(198, 40, 40, ${0.05 + chemFade * 0.65})`;
+        ctx.lineWidth = 1.25;
+        ctx.setLineDash([4, 4]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        if (chemFade > 0.08) {
+          for (let k = 0; k < 6; k++) {
+            const a = (Math.PI / 3) * k - Math.PI / 6;
+            const vx = cx + Math.cos(a) * ringRadius;
+            const vy = cy + Math.sin(a) * ringRadius;
+            ctx.beginPath();
+            ctx.arc(vx, vy, 2.3 * cScale, 0, Math.PI * 2);
+            ctx.fillStyle = k % 2 === 0
+              ? `rgba(198, 40, 40, ${chemFade * 0.9})`
+              : `rgba(23, 37, 56, ${chemFade * 0.85})`;
+            ctx.fill();
+          }
+
+          ctx.font = `600 ${width < 640 ? 9 : 10}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+          ctx.textAlign = "center";
+          ctx.fillStyle = `rgba(198, 40, 40, ${chemFade * 0.92})`;
+          ctx.fillText("C₆H₆ · HÜCKEL 4n+2 = 6", cx, cy + ringRadius + 16 * cScale);
+        }
+        ctx.restore();
+
+        // Update and draw floating skeletal molecules
+        for (const m of molecules) {
+          m.x += m.vx;
+          m.y += m.vy;
+          m.angle += m.vAngle;
+
+          if (m.x < -30) m.x = width + 30;
+          if (m.x > width + 30) m.x = -30;
+          if (m.y < 64) {
+            m.y = 64;
+            m.vy = Math.abs(m.vy);
+          }
+          if (m.y > height * 0.82) {
+            m.y = height * 0.82;
+            m.vy = -Math.abs(m.vy);
+          }
+
+          const dx = m.x - apertureX;
+          const dy = m.y - apertureY;
+          const dist = Math.hypot(dx, dy);
+
+          let inBeam = false;
+          if (dist < beamRange && dist > 18) {
+            const mAngle = Math.atan2(dy, dx);
+            let diff = Math.abs(mAngle - currentBeamAngle);
+            if (diff > Math.PI) diff = Math.PI * 2 - diff;
+            if (diff < beamSpread * 1.05) {
+              inBeam = true;
+            }
+          }
+
+          const targetGlow = inBeam ? Math.max(0.25, 1 - dist / (beamRange * 0.95)) : 0;
+          m.glowFactor += (targetGlow - m.glowFactor) * 0.1;
+
+          drawMolecule(m, m.glowFactor);
+        }
+
+        ctx.restore();
+        animationFrameId = requestAnimationFrame(render);
+        return;
+      }
+
+      // DARK MODE: Soft volumetric starlight cone emerging from telescope objective
       const beamGradient = ctx.createRadialGradient(
         apertureX,
         apertureY,

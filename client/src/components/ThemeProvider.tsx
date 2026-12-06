@@ -42,7 +42,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       data-theme={isLight ? "light" : "dark"}
       className={`relative min-h-screen w-full overflow-x-hidden transition-colors duration-300 ${
         isLight
-          ? "bg-[#f8fafc] text-neutral-900 selection:bg-red-500/20 selection:text-neutral-900"
+          ? "bg-[var(--background)] text-[var(--foreground)] selection:bg-red-500/20 selection:text-neutral-900"
           : "bg-[#020512] text-white selection:bg-red-500/30 selection:text-red-200"
       }`}
     >
@@ -52,6 +52,19 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           className="fixed inset-0 pointer-events-none z-0"
           style={{
             background: "radial-gradient(ellipse at 50% 30%, #061130 0%, #030818 55%, #02040c 100%)",
+          }}
+        />
+      )}
+
+      {isLight && (
+        <div
+          className="fixed inset-0 pointer-events-none z-0"
+          style={{
+            backgroundImage:
+              "radial-gradient(ellipse at 12% 14%, rgba(198, 40, 40, 0.045), transparent 34%), radial-gradient(ellipse at 84% 76%, rgba(88, 125, 151, 0.07), transparent 38%)",
+            backgroundRepeat: "no-repeat",
+            backgroundSize: "auto",
+            backgroundPosition: "center",
           }}
         />
       )}

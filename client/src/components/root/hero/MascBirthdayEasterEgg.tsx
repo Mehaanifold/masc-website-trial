@@ -241,24 +241,10 @@ const MascBirthdayEasterEggInner: React.FC<MascBirthdayEasterEggProps> = ({
     }
   }, [theme]);
 
-  const textColorClass = isLight ? "text-neutral-500/60" : "text-neutral-400/30";
   const subtitleColorClass = isLight ? "text-neutral-600" : "text-neutral-400";
 
   return (
     <>
-      {/* 1. Third faint floating formula: Δt = 1 yr
-          On mobile (<640px): placed centered at -top-5 so it never collides horizontally with
-          e^(iπ)+1=0 on the left and ΔG=ΔH-TΔS on the right.
-          On desktop (>=640px): aligned in the watermark row. */}
-      <div
-        className={`absolute inset-x-0 -top-5 sm:-top-12 flex justify-center sm:justify-start sm:px-4 md:px-12 pointer-events-none select-none transition-colors duration-300 ${textColorClass}`}
-        aria-hidden="true"
-      >
-        <span className="font-mono text-[10px] sm:text-xs tracking-widest sm:ml-[22%] md:ml-[24%]">
-          Δt = 1 yr
-        </span>
-      </div>
-
       {/* 2a. Small faint celestial stars around telescope aperture pinned to the telescope box */}
       {telescopeEl &&
         createPortal(

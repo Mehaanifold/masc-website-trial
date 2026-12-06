@@ -128,8 +128,8 @@
 [data-theme="light"],
 html[data-theme="light"],
 .theme-light {
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  --background: #f6f4ed;
+  --foreground: #172538;
   --accent: #C62828;
   --accent-hover: #B71C1C;
   --accent-text: #C62828;
@@ -144,10 +144,10 @@ html[data-theme="light"],
   --feature-text: #8A6212;
   --feature-glow: none;
 
-  --card-border: rgba(0, 0, 0, 0.15);
-  --card-bg: rgba(255, 255, 255, 0.95);
-  --site-border: rgba(0, 0, 0, 0.12);
-  --cursor-color: #0f172a;
+  --card-border: rgba(23, 37, 56, 0.14);
+  --card-bg: rgba(255, 254, 250, 0.94);
+  --site-border: rgba(23, 37, 56, 0.12);
+  --cursor-color: #172538;
 }
 
 /* 9 Teams Accent Definition: One line per team */
