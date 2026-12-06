@@ -1,9 +1,9 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import NotFound from "@/app/not-found";
 import axiosInstance from "@/services/axios";
 
-import { BlogReadOnly } from "@/components/blogs/BlogReadOnly";
 import AdminBlogOptions from "@/components/blogs/AdminBlogOptions";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
@@ -15,6 +15,18 @@ import { CiStar } from "react-icons/ci";
 import { FaStar } from "react-icons/fa";
 import { Share2 } from "lucide-react";
 import SocialShareModal from "@/components/blogs/SocialShareModal";
+
+const BlogReadOnly = dynamic(
+  () => import("@/components/blogs/BlogReadOnly").then((module) => module.BlogReadOnly),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="min-h-32 text-xs font-mono text-neutral-500" aria-live="polite">
+        Loading blog content...
+      </div>
+    ),
+  },
+);
 
 export type Blog = {
   _id: string;

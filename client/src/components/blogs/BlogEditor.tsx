@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import "./registerKatex";
 import ReactQuill from "react-quill-new";
 import "react-quill-new/dist/quill.snow.css";
+import "katex/dist/katex.min.css";
 
 type BlogEditorProps = {
   value: string;
@@ -10,6 +12,20 @@ type BlogEditorProps = {
   onImageUpload: (file: File) => Promise<string>;
   placeholder?: string;
 };
+
+const formats = [
+  "header",
+  "bold",
+  "italic",
+  "underline",
+  "list",
+  "blockquote",
+  "code-block",
+  "link",
+  "image",
+  "align",
+  "formula",
+];
 
 export function BlogEditor({ value, onChange, onImageUpload, placeholder = "Write something..." }: BlogEditorProps) {
   const quillRef = useRef<ReactQuill>(null);
@@ -105,7 +121,7 @@ export function BlogEditor({ value, onChange, onImageUpload, placeholder = "Writ
           [{ header: [1, 2, 3, false] }],
           ["bold", "italic", "underline"],
           [{ list: "ordered" }, { list: "bullet" }],
-          ["blockquote", "code-block"],
+          ["blockquote", "code-block", "formula"],
           ["link", "image"],
           [{ align: [] }],
           ["clean"],
@@ -129,6 +145,7 @@ export function BlogEditor({ value, onChange, onImageUpload, placeholder = "Writ
         value={value}
         onChange={onChange}
         modules={modules}
+        formats={formats}
         placeholder={placeholder}
       />
 

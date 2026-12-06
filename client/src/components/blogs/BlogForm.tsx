@@ -1,15 +1,24 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { BlogEditor } from "./BlogEditor";
 import axiosInstance from "@/services/axios";
 import { toasty } from "../ToastProvider";
 import { safeCopyToClipboard } from "@/lib/utils";
 import { useUserStore } from "@/store/user";
 import NotFound from "@/app/not-found";
 import LoadingPage from "@/app/loading";
+
+const BlogEditor = dynamic(() => import("./BlogEditor").then((module) => module.BlogEditor), {
+  ssr: false,
+  loading: () => (
+    <div className="min-h-40 p-4 text-xs font-mono text-neutral-500" aria-live="polite">
+      Loading editor...
+    </div>
+  ),
+});
 
 export type BlogData = {
   title: string;
