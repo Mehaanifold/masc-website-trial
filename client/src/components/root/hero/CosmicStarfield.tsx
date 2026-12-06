@@ -4,6 +4,12 @@
 import React, { useEffect, useRef } from "react";
 import { useThemeStore } from "@/store/theme";
 import { getTelescopeAngleRad } from "@/store/telescope";
+import { useSkyStore } from "@/store/sky";
+import {
+  getLocalSiderealDegForDate,
+  getSeasonalMessierForLst,
+  projectConstellationsForLst,
+} from "@/lib/skyCatalog";
 
 interface Star {
   x: number;
@@ -36,8 +42,15 @@ export const CosmicStarfield: React.FC<{
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const { theme } = useThemeStore();
   const isLight = theme === "light";
+  const selectedDate = useSkyStore((state) => state.selectedDate);
 
   const constellationFadeRef = useRef<number>(0);
+  const targetLstRef = useRef<number>(getLocalSiderealDegForDate(selectedDate));
+  const currentLstRef = useRef<number>(targetLstRef.current);
+
+  useEffect(() => {
+    targetLstRef.current = getLocalSiderealDegForDate(selectedDate);
+  }, [selectedDate]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -510,6 +523,7 @@ export const CosmicStarfield: React.FC<{
     window.addEventListener("resize", handleResize);
 
     let time = 0;
+    const skyConstellationGlow: Record<string, number> = {};
 
     const render = () => {
       time += 0.016;
@@ -791,23 +805,21 @@ export const CosmicStarfield: React.FC<{
       ctx.fillStyle = "rgba(255, 255, 255, 0.4)";
       ctx.fill();
 
-      // Minimal Constellation Easter Egg:
-      // Fixed in the night sky in the upper-left quadrant (~ -142°).
-      // Only illuminates when the telescope aims toward this region of the cosmos.
+      // Minimal Deep-Sky Messier ("M") Eyepiece Easter Egg at -142 deg:
+      // Replaces the arbitrary fake stick "M" with a real seasonal Messier catalog object
+      // (M42 Orion Nebula, M51 Whirlpool, M13 Hercules Cluster, M31 Andromeda Galaxy)
       let angleDist = Math.abs(currentBeamAngle - restingAngle);
       while (angleDist > Math.PI) angleDist = Math.PI * 2 - angleDist;
 
       const isAligned = angleDist < 0.22;
-      const targetFade = isAligned ? 0.75 : 0;
+      const targetFade = isAligned ? 0.85 : 0;
       constellationFadeRef.current += (targetFade - constellationFadeRef.current) * 0.06;
       const cFade = constellationFadeRef.current;
 
-      // Celestial position fixed in the cosmos (relative to telescope mount, not moving with the tube)
-      // Clamped along the -142° ray so the "M" constellation stays clear of the fixed Navbar and viewport edges
-      const cScale = width < 640 ? 0.75 : 1;
+      const cScale = width < 640 ? 0.8 : 1;
       const minTopClearance = 96;
-      const minCenterY = minTopClearance + 20 * cScale;
-      const minLeftMargin = 48 * cScale + 16;
+      const minCenterY = minTopClearance + 28 * cScale;
+      const minLeftMargin = 54 * cScale + 18;
       const maxDistY = (pivotY - minCenterY) / Math.abs(Math.sin(restingAngle));
       const maxDistX = (pivotX - minLeftMargin) / Math.abs(Math.cos(restingAngle));
       const restingDist = Math.max(
@@ -817,51 +829,246 @@ export const CosmicStarfield: React.FC<{
       const cx = pivotX + Math.cos(restingAngle) * restingDist;
       const cy = pivotY + Math.sin(restingAngle) * restingDist;
 
-      const cPts = [
-        { x: cx - 48 * cScale, y: cy + 24 * cScale },
-        { x: cx - 24 * cScale, y: cy - 20 * cScale },
-        { x: cx, y: cy + 6 * cScale },
-        { x: cx + 24 * cScale, y: cy - 20 * cScale },
-        { x: cx + 48 * cScale, y: cy + 24 * cScale },
-      ];
+      const messier = getSeasonalMessierForLst(currentLstRef.current);
 
-      // Draw constellation lines and stars ONLY when illuminated by the telescope beam
+      // Draw Messier deep-sky eyepiece reticle ONLY when telescope aligns near -142 deg
       if (cFade > 0.02) {
         ctx.save();
+        const retRadius = 26 * cScale;
+
+        // Precision eyepiece target reticle ring + cardinal ticks
         ctx.beginPath();
-        ctx.moveTo(cPts[0].x, cPts[0].y);
-        for (let j = 1; j < cPts.length; j++) {
-          ctx.lineTo(cPts[j].x, cPts[j].y);
-        }
-        ctx.strokeStyle = `rgba(186, 230, 253, ${cFade * 0.65})`;
-        ctx.lineWidth = 1.0;
-        ctx.setLineDash([4, 6]);
+        ctx.arc(cx, cy, retRadius, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(186, 230, 253, ${cFade * 0.48})`;
+        ctx.lineWidth = 0.9;
+        ctx.setLineDash([3, 4]);
         ctx.stroke();
-        ctx.restore();
+        ctx.setLineDash([]);
 
-        // Render the 5 constellation stars
-        for (const cp of cPts) {
-          const starTwinkle = Math.sin(time * 3 + cp.x) * 0.15;
-          const starAlpha = Math.min(1.0, (0.4 + starTwinkle) * cFade);
+        const tickIn = retRadius - 5;
+        const tickOut = retRadius + 5;
+        ctx.beginPath();
+        ctx.moveTo(cx - tickOut, cy);
+        ctx.lineTo(cx - tickIn, cy);
+        ctx.moveTo(cx + tickIn, cy);
+        ctx.lineTo(cx + tickOut, cy);
+        ctx.moveTo(cx, cy - tickOut);
+        ctx.lineTo(cx, cy - tickIn);
+        ctx.moveTo(cx, cy + tickIn);
+        ctx.lineTo(cx, cy + tickOut);
+        ctx.strokeStyle = `rgba(224, 242, 254, ${cFade * 0.6})`;
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
 
-          if (cFade > 0.05) {
+        // Deep-sky object rendering tailored to active seasonal Messier type
+        if (messier.kind === "galaxy" || messier.kind === "spiral") {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(messier.kind === "galaxy" ? -0.45 : 0.25);
+          const tiltRatio = messier.kind === "galaxy" ? 0.38 : 0.72;
+          for (let ring = 1; ring <= 3; ring++) {
+            const rr = (ring / 3) * (retRadius * 0.68);
             ctx.beginPath();
-            ctx.arc(cp.x, cp.y, 7 * cFade, 0, Math.PI * 2);
-            ctx.fillStyle = `rgba(186, 230, 253, ${cFade * 0.3})`;
+            ctx.ellipse(0, 0, rr, rr * tiltRatio, 0, 0, Math.PI * 2);
+            ctx.strokeStyle = `rgba(224, 242, 254, ${cFade * (0.45 - ring * 0.09)})`;
+            ctx.lineWidth = 0.85;
+            ctx.stroke();
+          }
+          // Bright galactic core
+          const coreGrad = ctx.createRadialGradient(0, 0, 0.5, 0, 0, 8 * cScale);
+          coreGrad.addColorStop(0, `rgba(255, 255, 255, ${cFade * 0.95})`);
+          coreGrad.addColorStop(0.5, `rgba(186, 230, 253, ${cFade * 0.35})`);
+          coreGrad.addColorStop(1, "transparent");
+          ctx.fillStyle = coreGrad;
+          ctx.beginPath();
+          ctx.arc(0, 0, 8 * cScale, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        } else if (messier.kind === "nebula") {
+          // M42 Orion Nebula soft ionized glow + Trapezium 4-star core
+          const nebGrad = ctx.createRadialGradient(cx, cy, 1, cx, cy, retRadius * 0.75);
+          nebGrad.addColorStop(0, `rgba(224, 242, 254, ${cFade * 0.55})`);
+          nebGrad.addColorStop(0.45, `rgba(244, 114, 182, ${cFade * 0.2})`);
+          nebGrad.addColorStop(1, "transparent");
+          ctx.fillStyle = nebGrad;
+          ctx.beginPath();
+          ctx.arc(cx, cy, retRadius * 0.75, 0, Math.PI * 2);
+          ctx.fill();
+
+          const trap = [
+            { x: -3.5, y: -2.5 },
+            { x: 3.5, y: -3 },
+            { x: -2.5, y: 3.5 },
+            { x: 3, y: 2.5 },
+          ];
+          ctx.fillStyle = `rgba(255, 255, 255, ${cFade * 0.95})`;
+          for (const tp of trap) {
+            ctx.beginPath();
+            ctx.arc(cx + tp.x * cScale, cy + tp.y * cScale, 1.35, 0, Math.PI * 2);
             ctx.fill();
           }
-
+        } else {
+          // M13 Globular Cluster radial pinpricks
+          const clusterGlow = ctx.createRadialGradient(cx, cy, 1, cx, cy, retRadius * 0.65);
+          clusterGlow.addColorStop(0, `rgba(255, 255, 255, ${cFade * 0.55})`);
+          clusterGlow.addColorStop(0.6, `rgba(186, 230, 253, ${cFade * 0.16})`);
+          clusterGlow.addColorStop(1, "transparent");
+          ctx.fillStyle = clusterGlow;
           ctx.beginPath();
-          ctx.arc(cp.x, cp.y, 2.0, 0, Math.PI * 2);
-          ctx.fillStyle = "#ffffff";
-          ctx.globalAlpha = starAlpha;
+          ctx.arc(cx, cy, retRadius * 0.65, 0, Math.PI * 2);
           ctx.fill();
-          ctx.globalAlpha = 1;
+
+          for (let k = 0; k < 14; k++) {
+            const ang = k * 2.39996;
+            const rad = Math.sqrt((k + 0.5) / 14) * retRadius * 0.58;
+            ctx.beginPath();
+            ctx.arc(
+              cx + Math.cos(ang) * rad,
+              cy + Math.sin(ang) * rad,
+              k < 4 ? 1.4 : 1.0,
+              0,
+              Math.PI * 2
+            );
+            ctx.fillStyle = `rgba(255, 255, 255, ${cFade * 0.88})`;
+            ctx.fill();
+          }
         }
+
+        // Clean Messier readout below reticle
+        if (cFade > 0.12) {
+          ctx.font = `600 ${width < 640 ? 8.5 : 9.5}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+          ctx.textAlign = "center";
+          ctx.fillStyle = `rgba(186, 230, 253, ${cFade * 0.9})`;
+          ctx.fillText(
+            `${messier.code} · ${messier.name}`,
+            cx,
+            cy + retRadius + 14 * cScale
+          );
+        }
+        ctx.restore();
       }
 
       // Render Background Stars with subtle illumination when under beam
       const isMobileView = width < 640;
+
+      // Real Date-Driven Seasonal Constellations (APSIT 19.27°N · 72.97°E)
+      let dLst = targetLstRef.current - currentLstRef.current;
+      while (dLst > 180) dLst -= 360;
+      while (dLst < -180) dLst += 360;
+      currentLstRef.current = (((currentLstRef.current + dLst * 0.07) % 360) + 360) % 360;
+
+      const skyConstellations = projectConstellationsForLst(
+        currentLstRef.current,
+        width,
+        height
+      );
+
+      const inCenterLogoZone = (px: number, py: number) =>
+        px > width * 0.28 &&
+        px < width * 0.72 &&
+        py > height * 0.28 &&
+        py < height * 0.64;
+
+      for (const sc of skyConstellations) {
+        let maxStarLit = 0;
+        for (const st of sc.stars) {
+          if (!st.visible) continue;
+          const dx = st.x - apertureX;
+          const dy = st.y - apertureY;
+          const dist = Math.hypot(dx, dy);
+          if (dist < beamRange && dist > 20) {
+            const ang = Math.atan2(dy, dx);
+            let diff = Math.abs(ang - currentBeamAngle);
+            if (diff > Math.PI) diff = Math.PI * 2 - diff;
+            if (diff < beamSpread * 1.15) {
+              const factor = Math.cos((diff / (beamSpread * 1.15)) * (Math.PI / 2));
+              if (factor > maxStarLit) maxStarLit = factor;
+            }
+          }
+        }
+
+        const prevGlow = skyConstellationGlow[sc.id] ?? 0;
+        const nextGlow = prevGlow + (maxStarLit - prevGlow) * 0.1;
+        skyConstellationGlow[sc.id] = nextGlow;
+
+        const baseVis = sc.visibilityAlpha * (isMobileView ? 0.82 : 1);
+        const centerDamp = inCenterLogoZone(sc.centerX, sc.centerY) ? 0.38 : 1;
+        // Whisper-quiet blueprint lines at rest so constellations stay airy, crisp when swept
+        const lineAlpha = (0.1 + nextGlow * 0.64) * baseVis * centerDamp;
+
+        // Draw authentic constellation lines
+        ctx.save();
+        ctx.beginPath();
+        for (const [iA, iB] of sc.edges) {
+          const sA = sc.stars[iA];
+          const sB = sc.stars[iB];
+          if (!sA || !sB || (!sA.visible && !sB.visible)) continue;
+          ctx.moveTo(sA.x, sA.y);
+          ctx.lineTo(sB.x, sB.y);
+        }
+        ctx.strokeStyle = `rgba(186, 230, 253, ${lineAlpha})`;
+        ctx.lineWidth = 0.85 + nextGlow * 0.65;
+        if (nextGlow < 0.25) {
+          ctx.setLineDash([3, 5]);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Draw real catalog stars scaled by apparent magnitude
+        for (const st of sc.stars) {
+          if (!st.visible) continue;
+          const starSize = Math.max(1.2, Math.min(3.3, 2.55 - st.mag * 0.42));
+          const starTwinkle = Math.sin(time * 2.4 + st.x * 0.05) * 0.12;
+          const stAlpha = Math.min(
+            1,
+            (0.52 + starTwinkle + nextGlow * 0.48) * baseVis * (inCenterLogoZone(st.x, st.y) ? 0.55 : 1)
+          );
+
+          if (st.mag <= 1.7 || nextGlow > 0.2) {
+            ctx.beginPath();
+            ctx.arc(st.x, st.y, starSize * (2.2 + nextGlow * 1.1), 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(186, 230, 253, ${(0.14 + nextGlow * 0.26) * baseVis})`;
+            ctx.fill();
+          }
+
+          if (st.mag <= 1.25 || nextGlow > 0.35) {
+            const sp = starSize * (2.4 + nextGlow * 1.4);
+            ctx.beginPath();
+            ctx.moveTo(st.x - sp, st.y);
+            ctx.lineTo(st.x + sp, st.y);
+            ctx.moveTo(st.x, st.y - sp);
+            ctx.lineTo(st.x, st.y + sp);
+            ctx.strokeStyle = `rgba(224, 242, 254, ${(0.35 + nextGlow * 0.45) * baseVis})`;
+            ctx.lineWidth = 0.75;
+            ctx.stroke();
+          }
+
+          ctx.beginPath();
+          ctx.arc(st.x, st.y, starSize, 0, Math.PI * 2);
+          ctx.fillStyle = st.mag < 0.8 ? "#fef3c7" : "#ffffff";
+          ctx.globalAlpha = stAlpha;
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+
+        // Reveal constellation label when illuminated by the telescope beam (avoids clutter at rest)
+        if (
+          nextGlow > 0.12 &&
+          !inCenterLogoZone(sc.centerX, sc.centerY) &&
+          sc.centerY > 82 &&
+          sc.centerY < height * 0.76
+        ) {
+          const lblAlpha = Math.min(0.95, nextGlow * 1.1) * baseVis;
+          const lblText = `${sc.name.toUpperCase()} · ${Math.round(sc.avgAltDeg)}°`;
+          ctx.font = `600 ${isMobileView ? 8.5 : 9.5}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = `rgba(224, 242, 254, ${lblAlpha})`;
+          ctx.fillText(lblText, sc.centerX, sc.centerY + 14);
+        }
+        ctx.restore();
+      }
+
       for (let i = 0; i < stars.length; i++) {
         const s = stars[i];
 

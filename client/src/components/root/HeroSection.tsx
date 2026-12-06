@@ -6,6 +6,7 @@ import HeroNotification from "./hero/HeroNotification";
 import { CosmicStarfield } from "./hero/CosmicStarfield";
 import { ForestHorizon } from "./hero/ForestHorizon";
 import { ChemistryHorizon } from "./hero/ChemistryHorizon";
+import { DarkSkyControls } from "./hero/DarkSkyControls";
 import { useThemeStore } from "@/store/theme";
 
 const HeroSection = () => {
@@ -25,9 +26,10 @@ const HeroSection = () => {
         <HeroMainContent />
       </div>
 
-      {/* Bottom Row: HeroToast & Upcoming Event Notification */}
+      {/* Bottom Row: HeroToast, Dark Mode Sky Selector & Upcoming Event Notification */}
       <div className="relative z-20 w-full flex flex-col md:flex-row justify-between items-stretch md:items-end gap-3 md:gap-4 mt-auto pointer-events-auto">
         <HeroToast />
+        {!isLight && <DarkSkyControls />}
         <HeroNotification />
       </div>
     </section>

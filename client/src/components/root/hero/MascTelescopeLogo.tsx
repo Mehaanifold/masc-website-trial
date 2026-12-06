@@ -133,9 +133,15 @@ export const MascTelescopeLogo = () => {
       const dx = clientX - pivot.pivotX;
       const dy = clientY - pivot.pivotY;
       let targetDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
-      // Telescope observes the celestial hemisphere (angles between -175° and -5°)
-      if (targetDeg > 0) {
-        targetDeg = dx < 0 ? -175 : -5;
+      // Map atan2 smoothly onto the continuous upper/horizon arc [-198°, +18°]
+      // keeping the bottom tripod-leg zone [+18°..+162°] blocked with zero wrap-around spin
+      if (targetDeg > 90) {
+        targetDeg -= 360;
+      }
+      if (targetDeg < -198) {
+        targetDeg = -198;
+      } else if (targetDeg > 18) {
+        targetDeg = 18;
       }
       return targetDeg;
     };
