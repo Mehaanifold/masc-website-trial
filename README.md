@@ -119,8 +119,9 @@ Years: `FE`, `SE`, `TE`, `BE`
 
 ## Key Features
 
-- **Animated hero** — Interactive telescope SVG tracks mouse/touch, ambient sky scan when idle, navbar spotlight tour. Letters M A S C use a self-hosted Times New Roman web font (`times.ttf`) for consistent rendering across all devices including mobile.
-- **Cosmic Starfield** — Canvas-based star field with DPI-aware rendering, volumetric spotlight cone from the telescope aperture, and star flare illumination.
+- **Animated hero** — Interactive telescope SVG pivots smoothly across `[-198°, +18°]` to track pointer/touch input, run an idle sky scan, and spotlight hovered navbar links. Paired with `ForestHorizon` in Dark Mode and `ChemistryHorizon` (lab glassware silhouettes + animated `pH 8.2` phenolphthalein burette titration) in Light Mode. Letters `M A S C` use a self-hosted Times New Roman web font (`times.ttf`) for consistent rendering across devices.
+- **Dark Mode — Date-Synced Observatory (`CosmicStarfield`, `skyCatalog.ts`, `DarkSkyControls`)** — Real J2000 star catalog (13 seasonal constellations) projected in `1:1` conformal shapes for APSIT (`19.27° N, 72.97° E` at `21:00 IST`) with anti-clustering sky curation. Automatically aligns to the next upcoming event date (or tonight / any custom date or season preset via the `SKY` observatory selector), smoothly rotates stars along celestial tracks, reveals `NAME · ALT°` callouts under the telescope beam, and locks onto a seasonal **Messier (`M`) eyepiece reticle** (`M42`, `M51`, `M13`, `M31`) at `-142°`.
+- **Light Mode — Optical Chemistry Spectrometer (`CosmicStarfield`, `MascTelescopeLogo`)** — Warm lab-paper palette (`#f6f4ed` / `#172538` / `#C62828`) where the telescope acts as a live optical spectrometer tuning across `205–680 nm` and locking onto `λ 254 nm · π→π*` (`C₆H₆ · Hückel 4n+2 = 6`) at `-142°`. Sweeping across drifting skeletal molecules & orbitals (`Caffeine`, `Aspirin`, Cram `CH₄`, `H₂O`, `CO₂`, `2p` orbital, `Benzene`) highlights their real UV/IR spectral signatures; clicking the telescope cycles atomic flame-emission pulses (`Li I · 670.8 nm`, `Cu I · 510.6 nm`, `Na D₂ · 589.0 nm`, `K I · 404.4 nm`) alongside `A = εbc`, `Ĥψ = Eψ`, and `S = k_B ln Ω` watermarks.
 - **Blog of the Month** — Gold-accented featured blog card with dedicated design tokens.
 - **Rich-text blog authoring** — Admins and organizers can add KaTeX formulas or import a `.docx` (up to 10 MB) into the editor for review before publishing. The importer keeps common text formatting, links, images, and basic tables; merged cells are flattened. The form reports missing required fields before publishing.
 - **Blog image storage** — Embedded DOCX images are uploaded to Supabase Storage during import; the original DOCX is not saved. Uploaded images are not automatically removed if an import is cancelled or a blog is deleted, so unused objects may need manual cleanup.
@@ -130,8 +131,8 @@ Years: `FE`, `SE`, `TE`, `BE`
 - **Social share** — Blogs have a share modal with Open Graph preview.
 - **QR code tool** — Admin utility to generate QR codes from URLs.
 - **Target cursor** — Custom square-bracket cursor `[ · ]` with hover bounding-box framing; auto-disabled on touch devices.
-- **Light/Dark theme** — Full theme toggle with per-team accent palette overrides on the Team page.
-- **Birthday Easter Egg** — `MascBirthdayEasterEgg.tsx` with math symbol burst, console message, and telescope animation, isolated in a React Error Boundary.
+- **Light/Dark theme** — Dual-mode editorial lab paper (Light) & deep-space observatory (Dark) theme toggle with per-team accent palette overrides on the Team page.
+- **Birthday Easter Egg** — `MascBirthdayEasterEgg.tsx` with math symbol burst, console message, and telescope aperture sparkles, isolated in a React Error Boundary.
 - **SEO** — `sitemap.ts`, `robots.ts`, Open Graph and Twitter Card metadata, JSON-LD structured data.
 
 ---
