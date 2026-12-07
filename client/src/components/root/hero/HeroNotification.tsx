@@ -1,6 +1,8 @@
 "use client";
 
 import { fetchHeroNotificationItem, HeroNotificationItem } from "@/lib/heroNotification";
+import { useSkyStore } from "@/store/sky";
+import { useTelescopeSpotlightStore } from "@/store/telescope";
 import { useThemeStore } from "@/store/theme";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -10,12 +12,20 @@ const HeroNotification = () => {
   const router = useRouter();
   const { theme } = useThemeStore();
   const isLight = theme === "light";
+  const isSpotlighted = useTelescopeSpotlightStore((state) => state.spotlightTarget === "notification");
 
   useEffect(() => {
     let active = true;
     const loadNotification = async () => {
       const nextItem = await fetchHeroNotificationItem();
-      if (active) setItem(nextItem);
+      if (active) {
+        setItem(nextItem);
+        if (nextItem?.kind === "event") {
+          useSkyStore.getState().setUpcomingEvent(nextItem.subtitle, nextItem.title);
+        } else {
+          useSkyStore.getState().setUpcomingEvent(null, null);
+        }
+      }
     };
 
     loadNotification();
@@ -46,6 +56,7 @@ const HeroNotification = () => {
 
   return (
     <div
+      data-nav-spotlight="notification"
       onClick={() => router.push(item.href)}
       style={
         isGold && !isLight
@@ -54,7 +65,13 @@ const HeroNotification = () => {
             }
           : undefined
       }
-      className={`cursor-target group flex flex-row justify-start items-center backdrop-blur-md w-full sm:w-auto md:w-[320px] lg:w-[350px] h-[92px] gap-x-3.5 p-2.5 rounded-sm transition-all duration-200 ${containerClasses}`}
+      className={`cursor-target group flex flex-row justify-start items-center backdrop-blur-md w-full sm:w-auto md:w-[320px] lg:w-[350px] h-[92px] gap-x-3.5 p-2.5 rounded-sm transition-all duration-200 ${containerClasses} ${
+        isSpotlighted
+          ? isGold
+            ? "border-[var(--feature)] ring-1 ring-[var(--feature)]/45"
+            : "border-[var(--accent)] ring-1 ring-[var(--accent)]/45"
+          : ""
+      }`}
     >
       {/* 9:16 Vertical Flyer / Poster Thumbnail */}
       <div className={`h-full aspect-[9/16] shrink-0 overflow-hidden rounded-sm ${thumbClasses}`}>

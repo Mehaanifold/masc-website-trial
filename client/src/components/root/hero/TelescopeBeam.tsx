@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { getTelescopeAngleRad } from "@/store/telescope";
+import { getTelescopeAngleRad, getTelescopeGlintProgress } from "@/store/telescope";
 
 export function TelescopeBeam() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -123,6 +123,22 @@ export function TelescopeBeam() {
       ctx.arc(apertureX, apertureY, 5.5, 0, Math.PI * 2);
       ctx.fillStyle = "rgba(255, 255, 255, 0.4)";
       ctx.fill();
+
+      const glint = getTelescopeGlintProgress();
+      if (glint > 0) {
+        const ease = 1 - Math.pow(1 - glint, 3);
+        const fadeOut = 1 - glint;
+        ctx.beginPath();
+        ctx.arc(apertureX, apertureY, 4 + ease * 18, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(186, 230, 253, ${0.85 * fadeOut})`;
+        ctx.lineWidth = 1.6 * fadeOut + 0.4;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(apertureX, apertureY, 5 * fadeOut + 2, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 255, 255, ${0.65 * fadeOut})`;
+        ctx.fill();
+      }
 
       ctx.restore();
       animationFrameId = requestAnimationFrame(render);

@@ -4,6 +4,8 @@ import { useEffect, useState, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import axios from "axios";
 import axiosInstance from "@/services/axios";
+import { ParticleLife } from "@/components/root/hero/ParticleLife";
+import { getTeamColor } from "@/lib/teamColors";
 import { useThemeStore } from "@/store/theme";
 import { TEAM_DATA, TeamDataType, MemberDataType } from "@/lib/teamData";
 
@@ -18,10 +20,15 @@ const isValidTeamData = (data: unknown): data is Record<string, TeamDataType> =>
 
 const TeamSection = () => {
   const [activeTeam, setActiveTeam] = useState("Core");
+  const [hoveredTeam, setHoveredTeam] = useState<string | null>(null);
+  const [tappedMemberId, setTappedMemberId] = useState<string | null>(null);
+  const [tappedTeam, setTappedTeam] = useState<string | null>(null);
+  const [fallbackAccent, setFallbackAccent] = useState<string | null>(null);
   const [teamData, setTeamData] = useState<Record<string, TeamDataType>>(TEAM_DATA);
   const { theme } = useThemeStore();
   const isLight = theme === "light";
   const tabsRef = useRef<HTMLDivElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const fetchTeamJson = async () => {
@@ -51,20 +58,51 @@ const TeamSection = () => {
     fetchTeamJson();
   }, []);
 
+  useEffect(() => {
+    if (!sectionRef.current) return;
+    const accent = getComputedStyle(sectionRef.current).getPropertyValue("--accent").trim();
+    if (accent) setFallbackAccent(accent);
+  }, [activeTeam, theme]);
+
   const teamKeys = Object.keys(teamData);
   const currentTeam = teamData[activeTeam];
+  const highlightedTeam = hoveredTeam ?? tappedTeam;
+  const highlightedColor = highlightedTeam ? getTeamColor(highlightedTeam, fallbackAccent) : null;
+
+  const handleSelectTeam = (name: string) => {
+    setActiveTeam(name);
+    setHoveredTeam(null);
+    setTappedTeam(null);
+    setTappedMemberId(null);
+  };
 
   return (
     teamData && teamKeys.length > 0 && (
       <section
         id="team"
+        ref={sectionRef}
         data-team={activeTeam.toLowerCase()}
-        className={`scroll-mt-20 w-screen min-h-[75vh] flex flex-col justify-start items-center py-10 px-4 md:px-10 transition-colors duration-300 border-b ${
+        onClick={(e) => {
+          if (!(e.target as HTMLElement).closest(".team-card")) {
+            setTappedTeam(null);
+            setTappedMemberId(null);
+          }
+        }}
+        className={`relative overflow-hidden scroll-mt-20 w-screen min-h-[75vh] flex flex-col justify-start items-center py-10 px-4 md:px-10 transition-colors duration-300 border-b ${
           isLight ? "border-black/12 bg-transparent text-neutral-900" : "border-white/10 bg-transparent text-white"
         }`}
       >
+        {isLight && (
+          <ParticleLife
+            mode="team"
+            teams={teamKeys}
+            highlightedTeam={highlightedTeam}
+            highlightedColor={highlightedColor}
+          />
+        )}
+
         {/* Section Header */}
-        <div className="w-full max-w-6xl flex flex-col md:flex-row justify-between items-start md:items-end gap-3 mb-7">
+        <div className="pointer-events-none relative z-10 w-full max-w-6xl flex flex-col md:flex-row justify-between items-start md:items-end gap-3 mb-7">
           <h2
             className={`text-2xl md:text-4xl font-display font-bold uppercase tracking-tight ${
               isLight ? "text-neutral-900" : "text-white"
@@ -85,7 +123,7 @@ const TeamSection = () => {
         </div>
 
         {/* Tab Navigation Strip: Proper padding, min-width, no overlap, smooth horizontal scroll */}
-        <div className="w-full max-w-6xl mb-8">
+        <div className="relative z-10 w-full max-w-6xl mb-8">
           <div
             ref={tabsRef}
             className={`flex flex-row flex-nowrap items-center gap-2 overflow-x-auto pb-3 pt-1 scrollbar-none border-b ${
@@ -97,7 +135,7 @@ const TeamSection = () => {
               return (
                 <button
                   key={name}
-                  onClick={() => setActiveTeam(name)}
+                  onClick={() => handleSelectTeam(name)}
                   data-team={name.toLowerCase()}
                   className={`relative cursor-target shrink-0 px-4 py-2 text-xs md:text-sm font-display tracking-wider uppercase transition-colors duration-200 whitespace-nowrap rounded-t-sm ${
                     isActive
@@ -127,7 +165,7 @@ const TeamSection = () => {
         </div>
 
         {/* Members Cards Row / Grid with 250ms ease hover & desaturated-to-color transition */}
-        <div className="w-full max-w-6xl flex-1 flex flex-col justify-center">
+        <div className="pointer-events-none relative z-10 w-full max-w-6xl flex-1 flex flex-col justify-center">
           <AnimatePresence mode="wait">
             {currentTeam && (
               <motion.div
@@ -138,9 +176,29 @@ const TeamSection = () => {
                 transition={{ duration: 0.28, ease: "easeOut" }}
                 className="flex flex-wrap justify-center items-stretch gap-4 md:gap-5 py-4 w-full"
               >
-                {currentTeam.members.map((member) => (
-                  <TeamMemberCard key={member.name} member={member} isLight={isLight} />
-                ))}
+                {currentTeam.members.map((member) => {
+                  const cardKey = `${activeTeam}:${member.name}`;
+                  const isTapped = tappedMemberId === cardKey;
+                  return (
+                    <TeamMemberCard
+                      key={member.name}
+                      member={member}
+                      isLight={isLight}
+                      isTapped={isTapped}
+                      onHoverStart={() => setHoveredTeam(activeTeam)}
+                      onHoverEnd={() => setHoveredTeam((prev) => (prev === activeTeam ? null : prev))}
+                      onTapToggle={() => {
+                        if (isTapped) {
+                          setTappedMemberId(null);
+                          setTappedTeam(null);
+                        } else {
+                          setTappedMemberId(cardKey);
+                          setTappedTeam(activeTeam);
+                        }
+                      }}
+                    />
+                  );
+                })}
               </motion.div>
             )}
           </AnimatePresence>
@@ -155,19 +213,38 @@ export default TeamSection;
 const TeamMemberCard = ({
   member,
   isLight,
+  isTapped,
+  onHoverStart,
+  onHoverEnd,
+  onTapToggle,
 }: {
   member: MemberDataType;
   isLight: boolean;
+  isTapped: boolean;
+  onHoverStart: () => void;
+  onHoverEnd: () => void;
+  onTapToggle: () => void;
 }) => {
   return (
     <div
-      className={`team-card cursor-target group relative w-[145px] sm:w-[170px] md:w-[195px] h-[230px] sm:h-[265px] md:h-[295px] flex flex-col justify-end items-center overflow-hidden border rounded-sm ${
+      onPointerEnter={(e) => {
+        if (e.pointerType !== "touch") onHoverStart();
+      }}
+      onPointerLeave={(e) => {
+        if (e.pointerType !== "touch") onHoverEnd();
+      }}
+      onClick={(e) => {
+        e.stopPropagation();
+        onTapToggle();
+      }}
+      className={`pointer-events-auto team-card cursor-target group relative w-[145px] sm:w-[170px] md:w-[195px] h-[230px] sm:h-[265px] md:h-[295px] flex flex-col justify-end items-center overflow-hidden border rounded-sm ${
         isLight
           ? "bg-white border-black/15"
           : "bg-[#030612]/90 border-white/12"
       }`}
       style={{
         boxShadow: "none",
+        ...(isTapped ? { borderColor: "var(--accent)" } : {}),
       }}
     >
       {/* Photo: slightly desaturated at rest (saturate 0.85), full color on hover (saturate 1) */}

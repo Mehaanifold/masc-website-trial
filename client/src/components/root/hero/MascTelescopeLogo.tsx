@@ -5,25 +5,39 @@ import type Lenis from "@studio-freight/lenis";
 import { motion, useMotionValue, useSpring } from "motion/react";
 import { useCoverStore } from "@/store/cover";
 import { useThemeStore } from "@/store/theme";
-import { setTelescopeAngleDeg, useTelescopeSpotlightStore } from "@/store/telescope";
+import {
+  getParticleClusterTarget,
+  getSkyTourStops,
+  setTelescopeAngleDeg,
+  triggerTelescopeGlint,
+  useTelescopeSpotlightStore,
+} from "@/store/telescope";
 import { MascBirthdayEasterEgg } from "./MascBirthdayEasterEgg";
 
 const IDLE_SPOTLIGHT_DELAY_MS = 30000;
 const SPOTLIGHT_COOLDOWN_MS = 30000;
-const SPOTLIGHT_STEP_MS = 650;
-const SPOTLIGHT_TARGETS = ["events", "blogs", "register", "menu"] as const;
+const SPOTLIGHT_STEP_MS = 1050;
+const SKY_TOUR_STEP_MS = 2800;
+const SKY_TARGET_DWELL_MS = 8500;
+const SKY_TARGET_POLL_MS = 350;
+const SPOTLIGHT_TARGETS = ["notification", "menu"] as const;
+const KIND_PRIORITY: Record<string, number> = { solar: 3, deep: 2, star: 1 };
 
 export const MascTelescopeLogo = () => {
   const { setHovered } = useCoverStore();
   const { theme } = useThemeStore();
   const isLight = theme === "light";
+  const isLightRef = useRef(isLight);
   const containerRef = useRef<HTMLDivElement>(null);
   const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Smooth mouse tilt tracking for the telescope optical tube
-  // Resting angle is -142 deg (pointing up-left, classic MASC 'A' pose)
-  const angleMotion = useMotionValue(-142);
+  const angleMotion = useMotionValue(-115);
   const springConfig = { damping: 24, stiffness: 100 };
   const smoothAngle = useSpring(angleMotion, springConfig);
+
+  useEffect(() => {
+    isLightRef.current = isLight;
+  }, [isLight]);
 
   // Sync instantaneous spring angle directly with telescope store on every frame
   useEffect(() => {
@@ -68,18 +82,121 @@ export const MascTelescopeLogo = () => {
       if (!pivot) return null;
       const dx = clientX - pivot.pivotX;
       const dy = clientY - pivot.pivotY;
+      if (Math.hypot(dx, dy) < 4) return null;
       let targetDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
-      // Map atan2 smoothly onto the continuous upper/horizon arc [-198°, +18°]
-      // keeping the bottom tripod-leg zone [+18°..+162°] blocked with zero wrap-around spin
+      // Map atan2 smoothly onto the continuous arc [-220°, +40°], keeping the tripod-leg
+      // zone [+40°..+140°] blocked with zero wrap-around spin
       if (targetDeg > 90) {
         targetDeg -= 360;
       }
-      if (targetDeg < -198) {
-        targetDeg = -198;
-      } else if (targetDeg > 18) {
-        targetDeg = 18;
+      if (targetDeg < -220) {
+        targetDeg = -220;
+      } else if (targetDeg > 40) {
+        targetDeg = 40;
       }
       return targetDeg;
+    };
+
+    let activeSkyTargetId: string | null = null;
+    let skyTargetStep = 0;
+    let lastSkySwitchAt = 0;
+    let lastSkyPollAt = 0;
+    let cachedSkyAngle: number | null = null;
+    let lastClusterDeg: number | null = null;
+
+    const pickValidStopAngle = (clientX: number, clientY: number, pivot: { pivotX: number; pivotY: number }) => {
+      if (clientY >= pivot.pivotY - 20) return null;
+      const dx = clientX - pivot.pivotX;
+      const dy = clientY - pivot.pivotY;
+      if (Math.hypot(dx, dy) < 60) return null;
+      let deg = (Math.atan2(dy, dx) * 180) / Math.PI;
+      if (deg > 90) deg -= 360;
+      if (deg < -195 || deg > 15) return null;
+      return deg;
+    };
+
+    const findVisibleSkyTarget = (now: number): number | null => {
+      if (isLightRef.current) return null;
+      const pivot = getPivotCoords();
+      if (!pivot) return null;
+
+      // Prefer tracing visible constellation chains and solar/deep-sky stops in order
+      const tourStops = getSkyTourStops()
+        .map((stop) => {
+          const deg = pickValidStopAngle(stop.clientX, stop.clientY, pivot);
+          return deg === null ? null : { id: stop.id, deg };
+        })
+        .filter((item): item is { id: string; deg: number } => Boolean(item));
+
+      if (tourStops.length > 0) {
+        if (now - lastSkySwitchAt >= SKY_TOUR_STEP_MS) {
+          skyTargetStep += 1;
+          lastSkySwitchAt = now;
+        }
+        const tracked = activeSkyTargetId && now - lastSkySwitchAt < SKY_TOUR_STEP_MS
+          ? tourStops.find((stop) => stop.id === activeSkyTargetId)
+          : null;
+        if (tracked) return tracked.deg;
+
+        const picked = tourStops[skyTargetStep % tourStops.length];
+        if (activeSkyTargetId !== picked.id) {
+          activeSkyTargetId = picked.id;
+          lastSkySwitchAt = now;
+          triggerTelescopeGlint();
+        }
+        return picked.deg;
+      }
+
+      const chart = document.querySelector<HTMLElement>('[data-sky-chart="hero"]');
+      if (!chart) return null;
+      const chartRect = chart.getBoundingClientRect();
+      if (chartRect.width <= 1 || chartRect.height <= 1) return null;
+
+      const candidates: Array<{ id: string; deg: number; score: number }> = [];
+      for (const marker of chart.querySelectorAll<SVGElement>("[data-target-id]")) {
+        const id = marker.dataset.targetId;
+        if (!id) continue;
+        const clientX = chartRect.left + Number(marker.dataset.targetX);
+        const clientY = chartRect.top + Number(marker.dataset.targetY);
+        if (!Number.isFinite(clientX) || !Number.isFinite(clientY)) continue;
+
+        const deg = pickValidStopAngle(clientX, clientY, pivot);
+        if (deg === null) continue;
+
+        const kindWeight = KIND_PRIORITY[marker.dataset.targetKind ?? "star"] ?? 1;
+        const radius = Number(marker.dataset.targetRadius) || 1;
+        candidates.push({ id, deg, score: kindWeight * 10 + radius });
+      }
+
+      if (candidates.length === 0) {
+        activeSkyTargetId = null;
+        return null;
+      }
+
+      candidates.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
+      const pool = candidates.slice(0, 6);
+
+      if (now - lastSkySwitchAt >= SKY_TARGET_DWELL_MS) {
+        skyTargetStep += 1;
+        lastSkySwitchAt = now;
+        const picked = pool[skyTargetStep % pool.length];
+        if (activeSkyTargetId !== picked.id) {
+          activeSkyTargetId = picked.id;
+          triggerTelescopeGlint();
+        }
+        return picked.deg;
+      }
+
+      const tracked = activeSkyTargetId ? candidates.find((c) => c.id === activeSkyTargetId) : null;
+      if (tracked) return tracked.deg;
+
+      lastSkySwitchAt = now;
+      const picked = pool[skyTargetStep % pool.length];
+      if (activeSkyTargetId !== picked.id) {
+        activeSkyTargetId = picked.id;
+        triggerTelescopeGlint();
+      }
+      return picked.deg;
     };
 
     const cancelSpotlight = () => {
@@ -139,16 +256,23 @@ export const MascTelescopeLogo = () => {
           const deg = getAngleToCoords(target.x, target.y);
           if (deg !== null) {
             angleMotion.set(deg);
+            triggerTelescopeGlint();
           }
           setSpotlightTarget(target.name);
         }, index * SPOTLIGHT_STEP_MS);
         spotlightTimers.push(timer);
       });
 
-      // Return to classic -142° constellation pointing after showing navbar options
+      // Return to a real visible sky target (Dark Mode) or neutral upward arc (Light Mode)
       const returnTimer = setTimeout(() => {
         setSpotlightTarget(null);
-        angleMotion.set(-142);
+        const skyAngle = findVisibleSkyTarget(Date.now());
+        if (skyAngle !== null) {
+          cachedSkyAngle = skyAngle;
+          angleMotion.set(skyAngle);
+        } else {
+          angleMotion.set(-115);
+        }
       }, visibleTargets.length * SPOTLIGHT_STEP_MS + 180);
       spotlightTimers.push(returnTimer);
 
@@ -176,7 +300,7 @@ export const MascTelescopeLogo = () => {
     window.addEventListener("keydown", registerActivity, { passive: true });
     window.addEventListener("pointerdown", registerActivity, { passive: true });
 
-    // Smooth autonomous celestial sweep when idle + periodic navbar spotlight tour
+    // Smooth autonomous celestial lock/sweep when idle + periodic navbar spotlight tour
     let animId: number;
     let t = 0;
     const scanLoop = () => {
@@ -193,9 +317,33 @@ export const MascTelescopeLogo = () => {
       }
 
       if (!isInteracting && !isSpotlighting) {
-        // Serene, gentle breathing scan across the night sky (~ -154° to -130°)
-        const ambientAngle = -142 + Math.sin(t * 0.7) * 12;
-        angleMotion.set(ambientAngle);
+        if (!isLightRef.current) {
+          if (now - lastSkyPollAt >= SKY_TARGET_POLL_MS) {
+            lastSkyPollAt = now;
+            cachedSkyAngle = findVisibleSkyTarget(now);
+          }
+          if (cachedSkyAngle !== null) {
+            angleMotion.set(cachedSkyAngle);
+          } else {
+            angleMotion.set(-115 + Math.sin(t * 0.55) * 22);
+          }
+        } else {
+          // Track densest particle cluster in Light Mode, with gentle drift fallback
+          const cluster = getParticleClusterTarget();
+          const clusterDeg = cluster && now - cluster.updatedAt < 2500
+            ? getAngleToCoords(cluster.clientX, cluster.clientY)
+            : null;
+          if (clusterDeg !== null) {
+            if (lastClusterDeg === null || Math.abs(clusterDeg - lastClusterDeg) > 16) {
+              triggerTelescopeGlint();
+            }
+            lastClusterDeg = clusterDeg;
+            angleMotion.set(clusterDeg);
+          } else {
+            lastClusterDeg = null;
+            angleMotion.set(-110 + Math.sin(t * 0.45) * 38);
+          }
+        }
       }
       animId = requestAnimationFrame(scanLoop);
     };

@@ -97,10 +97,17 @@ const DrawerTelescope = ({
   );
 };
 
+const adminQuickLinks: { name: string; path: string; adminOnly?: boolean }[] = [
+  { name: "Events", path: "/admin/events" },
+  { name: "Blogs", path: "/admin/blogs" },
+  { name: "Team", path: "/admin/team" },
+  { name: "Hero Sky", path: "/admin/hero-sky", adminOnly: true },
+];
+
 // Angles the telescope aims at each nav item in the drawer.
 // The drawer telescope sits at the top-left; nav items are stacked below-right.
 // Each angle points approximately right-and-downward, increasing per item.
-const NAV_ANGLES = [-10, 2, 12, 22, 34, 44, 55];
+const NAV_ANGLES = [-10, 2, 12, 22, 34, 44, 56];
 
 const Navbar = () => {
   const [open, setOpen]         = useState(false);
@@ -110,9 +117,11 @@ const Navbar = () => {
 
   useEffect(() => { setMounted(true); }, []);
 
-  const { isAuth }                        = useUserStore();
+  const { isAuth, user }                  = useUserStore();
   const { theme, toggleTheme, setTheme }  = useThemeStore();
   const isLight = theme === "light";
+  const canAccessAdmin = mounted && isAuth && ["ORGANIZOR", "ADMIN"].includes(user?.role || "");
+  const isStrictAdmin = mounted && isAuth && user?.role === "ADMIN";
 
   const [notificationItem, setNotificationItem] = useState<HeroNotificationItem | null>(null);
   const [scrolled, setScrolled] = useState(false);
@@ -214,7 +223,9 @@ const Navbar = () => {
       return;
     }
 
-    const allItems = [...navs, ...secondaryNavs];
+    const allItems = canAccessAdmin
+      ? [...navs, ...secondaryNavs, { name: "Admin", path: "/admin/nav", label: "06" }]
+      : [...navs, ...secondaryNavs];
     const BASE_DELAY  = 320;   // wait for drawer spring to settle
     const STEP        = 480;   // ms between each item
     const IDLE_PAUSE  = 3500;  // ms quiet time before repeating
@@ -253,7 +264,7 @@ const Navbar = () => {
       spotlightTimers.current.forEach(clearTimeout);
       if (idleRepeatTimer.current) clearTimeout(idleRepeatTimer.current);
     };
-  }, [open]);
+  }, [open, canAccessAdmin]);
 
   const clearDrawerSweep = () => {
     spotlightTimers.current.forEach(clearTimeout);
@@ -386,8 +397,28 @@ const Navbar = () => {
             </div>
           </motion.button>
 
-          {/* Right: login + theme */}
+          {/* Right: admin (role-gated) + login/profile + theme */}
           <div className="flex flex-row gap-2 items-center">
+            {canAccessAdmin && (
+              <Link
+                href="/admin/nav"
+                prefetch={true}
+                className={`cursor-target group flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-display tracking-widest transition-all duration-200 border ${
+                  pathname.startsWith("/admin")
+                    ? "border-[var(--accent)] text-[var(--accent-text)]"
+                    : isLight
+                    ? "border-black/15 text-neutral-700 hover:border-[var(--accent)] hover:text-[var(--accent)] bg-transparent"
+                    : "border-white/15 text-neutral-300 hover:border-[var(--accent-hover)] hover:text-white hover:shadow-[var(--btn-glow)] bg-transparent"
+                }`}
+              >
+                <span
+                  className="size-1 rounded-full transition-colors duration-200"
+                  style={{ backgroundColor: "var(--accent, #E5383B)" }}
+                />
+                ADMIN
+              </Link>
+            )}
+
             <Link
               href={isAuth ? "/profile" : pathname !== "/login" ? `/login?redirect=${encodeURIComponent(pathname)}` : "/login"}
               prefetch={true}
@@ -638,6 +669,94 @@ const Navbar = () => {
                     </motion.button>
                   );
                 })}
+
+                {/* Admin section (visible only to ADMIN / ORGANIZOR) */}
+                {canAccessAdmin && (() => {
+                  const adminIdx = navs.length + secondaryNavs.length;
+                  const isAdminActive = pathname.startsWith("/admin");
+                  const isSpotlighted = spotlightIdx === adminIdx;
+                  const visibleQuickLinks = adminQuickLinks.filter((q) => !q.adminOnly || isStrictAdmin);
+
+                  return (
+                    <>
+                      <div className={`mx-6 my-3 h-px ${isLight ? "bg-black/8" : "bg-white/8"}`} />
+
+                      <motion.button
+                        onClick={() => handleNav("/admin/nav")}
+                        onMouseEnter={(event) => aimDrawerTelescopeAt(event.currentTarget, adminIdx)}
+                        onMouseLeave={restDrawerTelescope}
+                        data-nav-index={adminIdx}
+                        initial={{ opacity: 0, x: -12 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: open ? 0.08 + adminIdx * 0.06 : 0, duration: 0.3 }}
+                        className={`cursor-target group relative flex items-center gap-4 px-6 py-3.5 text-left transition-all duration-250 ${
+                          isSpotlighted
+                            ? isLight ? "bg-[var(--accent)]/6" : "bg-[var(--accent)]/8"
+                            : isAdminActive
+                            ? isLight ? "bg-black/4" : "bg-white/5"
+                            : isLight ? "hover:bg-black/3" : "hover:bg-white/4"
+                        }`}
+                      >
+                        <span className={`absolute left-0 top-0 h-full w-[2px] transition-all duration-300 ${
+                          isSpotlighted || isAdminActive ? "bg-[var(--accent)]" : "bg-transparent group-hover:bg-[var(--accent)]/40"
+                        }`} />
+
+                        <span className={`text-[10px] font-mono w-5 shrink-0 transition-colors duration-200 ${
+                          isSpotlighted || isAdminActive ? "text-[var(--accent)]" : "opacity-30"
+                        }`}>
+                          06
+                        </span>
+
+                        <span className={`text-sm font-display tracking-[0.18em] uppercase transition-colors duration-200 ${
+                          isSpotlighted
+                            ? "text-[var(--accent)] font-bold"
+                            : isAdminActive
+                            ? "text-[var(--accent-text)] font-bold"
+                            : isLight
+                            ? "text-neutral-700 group-hover:text-neutral-900"
+                            : "text-neutral-300 group-hover:text-white"
+                        }`}>
+                          Admin
+                        </span>
+
+                        <AnimatePresence>
+                          {isSpotlighted && (
+                            <motion.span
+                              key="flash"
+                              initial={{ opacity: 0.7, scaleX: 0, originX: 0 }}
+                              animate={{ opacity: 0, scaleX: 1 }}
+                              exit={{ opacity: 0 }}
+                              transition={{ duration: 0.45 }}
+                              className="absolute inset-0 bg-[var(--accent)]/12 pointer-events-none"
+                            />
+                          )}
+                        </AnimatePresence>
+                      </motion.button>
+
+                      <div className="flex flex-wrap gap-1.5 px-6 pb-2 pt-1">
+                        {visibleQuickLinks.map((item) => {
+                          const active = pathname === item.path || pathname.startsWith(`${item.path}/`);
+                          return (
+                            <button
+                              key={item.path}
+                              type="button"
+                              onClick={() => handleNav(item.path)}
+                              className={`cursor-target px-2 py-1 text-[10px] font-mono uppercase tracking-wider border transition-colors ${
+                                active
+                                  ? "border-[var(--accent)] text-[var(--accent-text)]"
+                                  : isLight
+                                  ? "border-black/12 text-neutral-600 hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                                  : "border-white/12 text-neutral-400 hover:border-[var(--accent-hover)] hover:text-white"
+                              }`}
+                            >
+                              {item.name}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </>
+                  );
+                })()}
               </div>
             </div>
 

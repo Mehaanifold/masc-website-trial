@@ -4,6 +4,17 @@ import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateActio
 import { constellationLines } from "@/lib/constellationLines";
 import { getThaneSky, wrapAzimuth, type SkyPoint } from "@/lib/skyCatalog";
 import { useSkyStore } from "@/store/sky";
+import { setSkyTourStops, useTelescopeSpotlightStore, type SkyTourStop } from "@/store/telescope";
+
+const constellationByStarId = new Map<string, string>();
+for (const { name, chains } of constellationLines) {
+  for (const chain of chains) {
+    for (const hr of chain) {
+      const id = `HR ${hr}`;
+      if (!constellationByStarId.has(id)) constellationByStarId.set(id, name);
+    }
+  }
+}
 
 export interface SkyView {
   heading: number;
@@ -43,7 +54,7 @@ export function ThaneSkyPanorama({ view, setView }: {
   view: SkyView;
   setView: Dispatch<SetStateAction<SkyView>>;
 }) {
-  const date = useSkyStore((state) => state.showFeatured ? state.featuredDate : state.tonight);
+  const date = useSkyStore((state) => state.showFeatured ? (state.featuredDate ?? state.eventDate) : state.tonight);
   return <ThaneSkyChart date={date} view={view} setView={setView} telescope />;
 }
 
@@ -113,11 +124,18 @@ export function ThaneSkyChart({ date, time, view, setView, telescope = false, sh
       if (lastTarget !== nextTarget) {
         lastTarget = nextTarget;
         setTarget(nextTarget);
+        const marker = nextTarget
+          ? chart.querySelector<SVGElement>(`[data-target-id="${CSS.escape(nextTarget)}"]`)
+          : null;
+        useTelescopeSpotlightStore.getState().setSkyBeamLabel(marker?.dataset.targetLabel ?? null);
       }
       tick = requestAnimationFrame(followBeam);
     }
     tick = requestAnimationFrame(followBeam);
-    return () => cancelAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(tick);
+      useTelescopeSpotlightStore.getState().setSkyBeamLabel(null);
+    };
   }, [telescope]);
 
   function pan(horizontal: number, vertical: number) {
@@ -155,11 +173,71 @@ export function ThaneSkyChart({ date, time, view, setView, telescope = false, sh
     const behindTitle = width < 640 || (x > width * 0.28 && x < width * 0.72);
     return !(inTitleBand && behindTitle);
   };
-  const positioned = points.map((point) => ({ point, camera: toCamera(point) }));
+  const positioned = useMemo(
+    () => points.map((point) => ({ point, camera: toCamera(point) })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [points, view.heading, view.elevation]
+  );
   const stars = new Map(positioned.map(({ point, camera }) => [point.id, camera]));
 
+  useEffect(() => {
+    if (!telescope) return;
+    const chart = frame.current;
+    if (!chart || width <= 1 || height <= 1) return;
+
+    const bounds = chart.getBoundingClientRect();
+    const pointById = new Map(positioned.map(({ point, camera }) => [point.id, { point, camera }]));
+    const stops: SkyTourStop[] = [];
+    const seenIds = new Set<string>();
+
+    const toClientIfEligible = (id: string, fallbackLabel: string): SkyTourStop | null => {
+      const entry = pointById.get(id);
+      if (!entry || entry.camera.depth < nearPlane) return null;
+      const sx = width / 2 + focalLength * entry.camera.right / entry.camera.depth;
+      const sy = height / 2 - focalLength * entry.camera.up / entry.camera.depth;
+      if (sx < 0 || sx > width || sy < 56 || sy > height * 0.65) return null;
+      return {
+        id,
+        label: entry.point.name || fallbackLabel,
+        clientX: bounds.left + sx,
+        clientY: bounds.top + sy,
+      };
+    };
+
+    // Visible solar-system and deep-sky highlights first
+    for (const { point } of positioned) {
+      if (point.kind !== "solar" && point.kind !== "deep") continue;
+      const stop = toClientIfEligible(point.id, point.name ?? point.id);
+      if (stop && !seenIds.has(stop.id)) {
+        seenIds.add(stop.id);
+        stops.push(stop);
+      }
+    }
+
+    // Trace visible constellation chains sequentially so the beam walks along real shapes
+    for (const { name, chains } of constellationLines) {
+      const chainStops: SkyTourStop[] = [];
+      for (const chain of chains) {
+        for (const hr of chain) {
+          const id = `HR ${hr}`;
+          const stop = toClientIfEligible(id, name);
+          if (stop && !seenIds.has(stop.id)) {
+            seenIds.add(stop.id);
+            chainStops.push(stop);
+          }
+        }
+      }
+      if (chainStops.length >= 3) {
+        stops.push(...chainStops);
+      }
+    }
+
+    setSkyTourStops(stops);
+    return () => setSkyTourStops([]);
+  }, [telescope, positioned, width, height, focalLength]);
+
   return (
-    <div ref={frame} className="absolute inset-0 z-0 overflow-hidden">
+    <div ref={frame} data-sky-chart={telescope ? "hero" : undefined} className="absolute inset-0 z-0 overflow-hidden">
       <svg
         aria-hidden="true"
         viewBox={`0 0 ${width} ${height}`}
@@ -201,12 +279,21 @@ export function ThaneSkyChart({ date, time, view, setView, telescope = false, sh
           const screen = toScreen(camera);
           if (!inFrame(screen)) return null;
           const highlighted = telescope && target === point.id;
-          const canTarget = telescope && point.name && screen.y >= 56;
+          const constellationName = constellationByStarId.get(point.id);
+          const displayLabel = point.name
+            ? constellationName
+              ? `${point.name} · ${constellationName}`
+              : point.name
+            : constellationName;
+          const canTarget = telescope && Boolean(displayLabel) && screen.y >= 56;
           return (
             <g key={point.id} transform={`translate(${screen.x} ${screen.y})`}
               data-target-id={canTarget ? point.id : undefined}
+              data-target-label={canTarget ? displayLabel : undefined}
               data-target-x={canTarget ? screen.x : undefined}
-              data-target-y={canTarget ? screen.y : undefined}>
+              data-target-y={canTarget ? screen.y : undefined}
+              data-target-kind={canTarget ? point.kind : undefined}
+              data-target-radius={canTarget ? point.radius : undefined}>
               {point.radius > 1.35 && point.kind !== "deep" && (
                 <circle r={point.radius + 2} fill={point.color} opacity=".16" />
               )}
@@ -220,7 +307,7 @@ export function ThaneSkyChart({ date, time, view, setView, telescope = false, sh
                   <text data-beam-label="" x={screen.x > width / 2 ? -11 : 11} y={-9}
                     textAnchor={screen.x > width / 2 ? "end" : "start"}
                     className="fill-sky-100 stroke-[#040916] stroke-2 text-[12px] font-semibold [paint-order:stroke]">
-                    {point.name}
+                    {displayLabel}
                   </text>
                 </>
               )}
