@@ -1,13 +1,17 @@
 "use client";
 
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import type Lenis from "@studio-freight/lenis";
+import { Body, Illumination, MoonPhase } from "astronomy-engine";
+import { AnimatePresence, motion } from "motion/react";
+import { useUserStore } from "@/store/user";
 
-const navs = [
+const baseNavs = [
   { name: "Home",     path: "/" },
   { name: "Events",   path: "/events" },
   { name: "Blogs",    path: "/blogs" },
   { name: "Register", path: "/register" },
-  { name: "Login",    path: "/login" },
 ];
 
 const socials = [
@@ -16,6 +20,31 @@ const socials = [
   { name: "GitHub",    link: "https://github.com/mascteam" },
   { name: "WhatsApp",  link: "https://chat.whatsapp.com/DT6ANV9rdsP1888ZCVz47f?s=sw&p=a&mlu=4&ilr=4" },
 ];
+
+const builders = [
+  { name: "Shree Bavachikar", href: "https://ssb.is-a.dev" },
+  { name: "Shreeyash Kulkarni", href: "https://www.linkedin.com/in/shreeyash-kulkarni-936b2236a/" },
+  { name: "Mehaan Churi", href: "https://www.linkedin.com/in/mehaan-churi-/" },
+];
+
+const QUOTES = [
+  {
+    text: "Somewhere, something incredible is waiting to be known.",
+    author: "Carl Sagan",
+  },
+  {
+    text: "Mathematics is the language in which God has written the universe.",
+    author: "Galileo Galilei",
+  },
+  {
+    text: "I would rather have questions that can't be answered than answers that can't be questioned.",
+    author: "Richard Feynman",
+  },
+  {
+    text: "The best learning begins with a question.",
+    author: "MASC · APSIT",
+  },
+] as const;
 
 // Engineering-level daily facts — indexed by dayOfYear % entries.length
 const SCIENCE_FACTS = [
@@ -82,12 +111,37 @@ const SCIENCE_FACTS = [
   { type: "control",   text: "H∞ control minimises the worst-case gain from disturbance to output across all frequencies — robust to model uncertainty, unlike LQR which assumes exact plant knowledge.", source: "https://en.wikipedia.org/wiki/H-infinity_methods_in_control_theory" },
 ];
 
-const getDailyFact = () => {
+const getDailyFactIndex = () => {
   const now       = new Date();
   const start     = new Date(now.getFullYear(), 0, 0);
   const dayOfYear = Math.floor((now.getTime() - start.getTime()) / 86_400_000);
-  return SCIENCE_FACTS[dayOfYear % SCIENCE_FACTS.length];
+  return dayOfYear % SCIENCE_FACTS.length;
 };
+
+const MOON_PHASE_NAMES = [
+  "New Moon",
+  "Waxing Crescent",
+  "First Quarter",
+  "Waxing Gibbous",
+  "Full Moon",
+  "Waning Gibbous",
+  "Last Quarter",
+  "Waning Crescent",
+] as const;
+
+let cachedMoonInfo: string | null = null;
+const subscribeNoop = () => () => {};
+
+function getMoonSnapshot(): string | null {
+  if (typeof window === "undefined") return null;
+  if (cachedMoonInfo !== null) return cachedMoonInfo;
+  const now = new Date();
+  const phaseAngle = MoonPhase(now);
+  const phaseName = MOON_PHASE_NAMES[Math.round(phaseAngle / 45) % 8];
+  const { phase_fraction } = Illumination(Body.Moon, now);
+  cachedMoonInfo = `${phaseName} · ${Math.round(phase_fraction * 100)}% lit`;
+  return cachedMoonInfo;
+}
 
 const typeLabel: Record<string, string> = {
   thermo:    "⚡ Thermodynamics",
@@ -99,124 +153,294 @@ const typeLabel: Record<string, string> = {
 };
 
 const Footer = () => {
-  const fact = getDailyFact();
+  const { isAuth } = useUserStore();
+  const dailyIndex = getDailyFactIndex();
+  const [factOffset, setFactOffset] = useState(0);
+  const [quoteIndex, setQuoteIndex] = useState(0);
+  const [showCoords, setShowCoords] = useState(false);
+  const moonSummary = useSyncExternalStore(subscribeNoop, getMoonSnapshot, () => null);
+
+  const factIndex = (dailyIndex + factOffset) % SCIENCE_FACTS.length;
+  const fact = SCIENCE_FACTS[factIndex];
+  const quote = QUOTES[quoteIndex];
+  const navs = [
+    ...baseNavs,
+    isAuth ? { name: "Profile", path: "/profile" } : { name: "Login", path: "/login" },
+  ];
+
+  const scrollToTop = () => {
+    if (typeof window === "undefined") return;
+    const { lenis } = window as Window & { lenis?: Lenis };
+    if (typeof lenis?.scrollTo === "function") {
+      try {
+        lenis.scrollTo(0);
+        return;
+      } catch {
+        // Fall back to native smooth scroll
+      }
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   return (
-    // Footer is always dark — a visual terminus separate from the page theme
-    <footer className="w-screen bg-[#020512] border-t border-white/10 text-white cursor-auto">
+    // Footer is always matte black — a clean visual terminus separate from page theme
+    <footer className="relative w-screen bg-[#08080A] border-t border-white/10 text-neutral-100 cursor-auto overflow-hidden">
 
-      {/* Daily engineering fact bar */}
-      <div className="border-b border-white/8 px-5 md:px-10 py-4 flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-4">
-        <span className="shrink-0 text-[10px] font-mono tracking-widest text-[#E5383B] uppercase whitespace-nowrap pt-px">
-          {typeLabel[fact.type] ?? "⚛ Fact"} · Today
-        </span>
+      {/* Interactive engineering fact bar */}
+      <div className="border-b border-white/8 px-5 md:px-10 py-4 flex flex-col sm:flex-row sm:items-start gap-2.5 sm:gap-4">
+        <div className="flex items-center justify-between sm:justify-start gap-3 shrink-0 pt-px">
+          <span className="text-[10px] font-mono tracking-widest text-[#E5383B] uppercase whitespace-nowrap">
+            {typeLabel[fact.type] ?? "⚛ Fact"} · {factOffset === 0 ? "Today" : `${factIndex + 1}/${SCIENCE_FACTS.length}`}
+          </span>
+        </div>
         <span className="hidden sm:block w-px self-stretch bg-white/10" />
-        <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:gap-4 flex-1">
-          <p className="text-xs font-mono text-neutral-400 leading-relaxed flex-1">
-            {fact.text}
-          </p>
-          <a
-            href={fact.source}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="shrink-0 text-[10px] font-mono tracking-widest text-neutral-600 hover:text-[#E5383B] transition-colors duration-200 uppercase whitespace-nowrap border-b border-neutral-700 hover:border-[#E5383B] pb-px"
-          >
-            Read more ↗
-          </a>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4 flex-1 min-w-0">
+          <AnimatePresence mode="wait">
+            <motion.p
+              key={factIndex}
+              initial={{ opacity: 0, y: 3 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -3 }}
+              transition={{ duration: 0.18 }}
+              className="text-xs font-mono text-neutral-400 leading-relaxed flex-1"
+            >
+              {fact.text}
+            </motion.p>
+          </AnimatePresence>
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => setFactOffset((n) => (n + 1) % SCIENCE_FACTS.length)}
+              className="cursor-target text-[10px] font-mono tracking-widest text-neutral-400 hover:text-white transition-colors duration-200 uppercase whitespace-nowrap"
+            >
+              [ Next fact ↻ ]
+            </button>
+            {factOffset !== 0 && (
+              <button
+                type="button"
+                onClick={() => setFactOffset(0)}
+                className="cursor-target text-[10px] font-mono tracking-widest text-neutral-500 hover:text-[#E5383B] transition-colors duration-200 uppercase whitespace-nowrap"
+              >
+                Today
+              </button>
+            )}
+            <a
+              href={fact.source}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="cursor-target text-[10px] font-mono tracking-widest text-neutral-400 hover:text-[#E5383B] transition-colors duration-200 uppercase whitespace-nowrap border-b border-neutral-700 hover:border-[#E5383B] pb-px"
+            >
+              Read more ↗
+            </a>
+          </div>
         </div>
       </div>
 
-      {/* Main body */}
-      <div className="px-5 md:px-10 pt-10 pb-6 flex flex-col md:flex-row justify-between gap-10">
+      {/* Main body: vertically matched 12-column matte-black layout */}
+      <div className="px-5 md:px-10 py-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
 
-        {/* Brand / CTA */}
-        <div className="flex flex-col gap-6">
+        {/* Col 1: Official MASC Logo + Quote */}
+        <div className="lg:col-span-5 flex flex-col justify-between gap-4 lg:pr-6 lg:border-r lg:border-white/8">
+          <button
+            type="button"
+            onClick={() => setQuoteIndex((i) => (i + 1) % QUOTES.length)}
+            title="Click to cycle quote"
+            className="cursor-target group text-left flex flex-col items-start gap-3 w-full"
+          >
+            {/* Official MASC Lockup: M [Telescope] S C + MATHS AND APPLIED SCIENCES CLUB */}
+            <div className="inline-flex flex-col items-start select-none">
+              <div className="flex items-end gap-3.5 sm:gap-5">
+                <span
+                  className="text-3xl sm:text-4xl font-bold leading-[0.82] text-white/95 group-hover:text-white transition-colors"
+                  style={{ fontFamily: "'TimesNR', serif" }}
+                >
+                  M
+                </span>
+                <svg
+                  className="h-12 w-10 sm:h-14 sm:w-11 overflow-visible text-white/95 group-hover:text-[#E5383B] transition-colors duration-300"
+                  viewBox="24 55 114 132"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                  aria-hidden="true"
+                >
+                  <circle cx="80" cy="95" r="7.5" fill="currentColor" />
+                  <rect x="76" y="92" width="8" height="12" rx="2" fill="currentColor" />
+                  <polygon points="78,100 82,100 83,184 77,184" fill="currentColor" />
+                  <polygon points="76,98 79,102 46,186 42,184" fill="currentColor" />
+                  <polygon points="84,98 81,102 118,186 122,184" fill="currentColor" />
+                  <line x1="58" y1="146" x2="106" y2="146" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
+                  <circle cx="80" cy="146" r="3" fill="currentColor" />
+                  {/* Optical tube tilted up-right matching the official club emblem */}
+                  <g transform="rotate(-26 80 95)">
+                    <rect x="52" y="89" width="56" height="12" rx="1.5" fill="currentColor" />
+                    <rect x="76" y="87" width="8" height="16" rx="2" fill="currentColor" />
+                    <rect x="108" y="87" width="22" height="16" rx="2" fill="currentColor" />
+                    <rect x="130" y="86" width="3.5" height="18" rx="1" fill="currentColor" />
+                    <rect x="40" y="91" width="12" height="8" rx="1" fill="currentColor" />
+                    <rect x="32" y="89" width="8" height="12" rx="1.5" fill="currentColor" />
+                    <rect x="27" y="90" width="5" height="10" rx="1" fill="currentColor" />
+                    <rect x="72" y="81" width="24" height="4.5" rx="1" fill="currentColor" />
+                    <line x1="77" y1="85" x2="77" y2="89" stroke="currentColor" strokeWidth="2" />
+                    <line x1="91" y1="85" x2="91" y2="89" stroke="currentColor" strokeWidth="2" />
+                  </g>
+                </svg>
+                <span
+                  className="text-3xl sm:text-4xl font-bold leading-[0.82] text-white/95 group-hover:text-white transition-colors"
+                  style={{ fontFamily: "'TimesNR', serif" }}
+                >
+                  S
+                </span>
+                <span
+                  className="text-3xl sm:text-4xl font-bold leading-[0.82] text-white/95 group-hover:text-white transition-colors"
+                  style={{ fontFamily: "'TimesNR', serif" }}
+                >
+                  C
+                </span>
+              </div>
+              <span
+                className="mt-1.5 text-[10px] sm:text-[11px] tracking-[0.06em] uppercase text-neutral-300"
+                style={{ fontFamily: "'TimesNR', serif" }}
+              >
+                Maths and Applied Sciences Club
+              </span>
+            </div>
+
+            <span className="h-px w-10 bg-[#E5383B]/70 group-hover:w-16 transition-all duration-300" />
+
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={quoteIndex}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.18 }}
+                className="space-y-1 max-w-[380px]"
+              >
+                <p className="text-xs font-mono text-neutral-300 leading-relaxed">
+                  “{quote.text}”
+                </p>
+                <p className="text-[10px] font-mono uppercase tracking-[0.22em] text-neutral-500">
+                  — {quote.author}
+                </p>
+              </motion.div>
+            </AnimatePresence>
+          </button>
+
+          <p className="text-[11px] font-mono text-neutral-500 leading-relaxed max-w-[380px]">
+            EST. 2024 · Bringing students together through mathematics, science, and curiosity.
+          </p>
+        </div>
+
+        {/* Col 2: Built by + Department */}
+        <div className="lg:col-span-3 flex flex-col justify-between gap-5">
           <div>
-            <p className="text-[10px] uppercase font-mono tracking-[0.3em] text-neutral-600 mb-3">
+            <p className="text-[10px] uppercase font-mono tracking-[0.3em] text-neutral-500 mb-3">
               Built by
             </p>
-            <div className="flex flex-col gap-1">
-              <Link
-                href="https://ssb.is-a.dev"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="cursor-target group w-fit"
-              >
-                <span className="text-sm font-mono text-neutral-300 group-hover:text-white transition-colors duration-200">
-                  Shree Bavachikar
-                </span>
-                <span className="text-neutral-600 group-hover:text-[#E5383B] transition-colors duration-200 ml-1 text-xs">↗</span>
-              </Link>
-              <Link
-                href="https://www.linkedin.com/in/shreeyash-kulkarni-936b2236a/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="cursor-target group w-fit"
-              >
-                <span className="text-sm font-mono text-neutral-300 group-hover:text-white transition-colors duration-200">
-                  Shreeyash Kulkarni
-                </span>
-                <span className="text-neutral-600 group-hover:text-[#E5383B] transition-colors duration-200 ml-1 text-xs">↗</span>
-              </Link>
+            <div className="flex flex-col gap-2">
+              {builders.map((builder) => (
+                <Link
+                  key={builder.name}
+                  href={builder.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="cursor-target group w-fit"
+                >
+                  <span className="text-sm font-mono text-neutral-300 group-hover:text-white transition-colors duration-200">
+                    {builder.name}
+                  </span>
+                  <span className="text-neutral-500 group-hover:text-[#E5383B] transition-colors duration-200 ml-1 text-xs">
+                    ↗
+                  </span>
+                </Link>
+              ))}
             </div>
+          </div>
+
+          <div className="border-t border-white/8 pt-3.5">
+            <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-neutral-500">
+              Dept. of Humanities & Applied Sciences
+            </p>
+            <p className="mt-1 text-[11px] font-mono text-neutral-400">
+              A. P. Shah Institute of Technology, Thane
+            </p>
           </div>
         </div>
 
-        {/* Links grid */}
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-8 md:gap-12 md:py-4">
-
+        {/* Col 3: Navigation */}
+        <div className="lg:col-span-2 flex flex-col justify-between">
           <div>
-            <p className="text-[10px] font-mono tracking-[0.25em] text-neutral-600 uppercase mb-4">
+            <p className="text-[10px] font-mono tracking-[0.25em] text-neutral-500 uppercase mb-3">
               Navigation
             </p>
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2.5">
               {navs.map((nav) => (
                 <Link
                   key={nav.name}
                   href={nav.path}
-                  className="cursor-target text-sm font-display tracking-wide text-neutral-400 hover:text-[#E5383B] transition-colors duration-200"
+                  className="cursor-target w-fit text-sm font-display tracking-wide text-neutral-400 hover:text-[#E5383B] transition-colors duration-200"
                 >
                   {nav.name}
                 </Link>
               ))}
             </div>
           </div>
+        </div>
 
+        {/* Col 4: Socials */}
+        <div className="lg:col-span-2 flex flex-col justify-between">
           <div>
-            <p className="text-[10px] font-mono tracking-[0.25em] text-neutral-600 uppercase mb-4">
+            <p className="text-[10px] font-mono tracking-[0.25em] text-neutral-500 uppercase mb-3">
               Socials
             </p>
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2.5">
               {socials.map((s) => (
                 <Link
                   key={s.name}
                   href={s.link}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="cursor-target text-sm font-display tracking-wide text-neutral-400 hover:text-[#E5383B] transition-colors duration-200"
+                  className="cursor-target w-fit text-sm font-display tracking-wide text-neutral-400 hover:text-[#E5383B] transition-colors duration-200"
                 >
                   {s.name}
                 </Link>
               ))}
             </div>
           </div>
-
-          <div className="col-span-2 md:col-span-1">
-            <p className="text-[10px] font-mono tracking-[0.25em] text-neutral-600 uppercase mb-4">
-              About
-            </p>
-            <p className="text-xs font-mono text-neutral-500 leading-relaxed max-w-[220px]">
-              Maths & Applied Sciences Club at APSIT — bringing students together through mathematics, science, and curiosity.
-            </p>
-          </div>
         </div>
       </div>
 
       {/* Bottom bar */}
-      <div className="px-5 md:px-10 py-4 border-t border-white/8">
-        <span className="text-[10px] font-mono tracking-widest text-neutral-700 uppercase">
+      <div className="px-5 md:px-10 py-4 border-t border-white/8 flex flex-wrap items-center justify-between gap-3">
+        <span className="text-[10px] font-mono tracking-widest text-neutral-500 uppercase">
           © {new Date().getFullYear()} MASC · APSIT · All rights reserved
         </span>
+
+        <div className="flex flex-wrap items-center gap-4">
+          <button
+            type="button"
+            onClick={() => setShowCoords((prev) => !prev)}
+            title="Toggle Thane coordinates / lunar telemetry"
+            className="cursor-target inline-flex items-center gap-2 text-[10px] font-mono uppercase tracking-widest text-neutral-400 hover:text-neutral-200 transition-colors"
+          >
+            <span className="size-1.5 rounded-full bg-[#E5383B]" />
+            <span>
+              {showCoords || !moonSummary
+                ? "19.22° N · 72.98° E · Thane"
+                : `☾ ${moonSummary}`}
+            </span>
+          </button>
+
+          <span className="hidden sm:inline text-white/15">·</span>
+
+          <button
+            type="button"
+            onClick={scrollToTop}
+            className="cursor-target text-[10px] font-mono tracking-widest text-neutral-400 hover:text-white transition-colors duration-200 uppercase"
+          >
+            ↑ Back to top
+          </button>
+        </div>
       </div>
 
     </footer>
