@@ -86,6 +86,7 @@ import AuthRouter from "./routes/auth.routes.ts";
 import EventsRouter from "./routes/event.routes.ts";
 import FeedbackRouter from "./routes/feedback.routes.ts";
 import BlogRouter from "./routes/blog.routes.ts";
+import HeroSkyRouter from "./routes/hero-sky.routes.ts";
 
 app.get("/", (req: Request, res: Response) => {
   res.send("server is up!!");
@@ -113,6 +114,7 @@ app.use("/events", EventsRouter);
 app.use("/feedbacks", FeedbackRouter);
 
 app.use("/blogs", BlogRouter);
+app.use("/hero-sky", HeroSkyRouter);
 
 app.post("/image-to-url", checkAuth, upload.single("image"), uploadImage);
 

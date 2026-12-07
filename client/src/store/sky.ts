@@ -1,51 +1,31 @@
 import { create } from "zustand";
-import { getTodayDateKey, parseDateKey } from "@/lib/skyCatalog";
 
-export type SkyDateSource = "today" | "event" | "custom";
+const thaneCalendar = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Kolkata",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
 
-interface SkyStoreState {
-  selectedDate: string;
-  eventDate: string | null;
-  eventTitle: string | null;
-  source: SkyDateSource;
-  setCustomDate: (rawDate: string) => void;
-  setUpcomingEvent: (rawDate: string | null, title: string | null) => void;
-  useEventDate: () => void;
-  useTodayDate: () => void;
+export const getThaneDate = (now = new Date()) => thaneCalendar.format(now);
+
+interface SkyState {
+  tonight: string | null;
+  featuredDate: string | null;
+  showFeatured: boolean;
+  refreshTonight: () => void;
+  setFeaturedDate: (date: string | null) => void;
+  selectFeatured: (showFeatured: boolean) => void;
 }
 
-export const useSkyStore = create<SkyStoreState>((set, get) => ({
-  selectedDate: getTodayDateKey(),
-  eventDate: null,
-  eventTitle: null,
-  source: "today",
-
-  setCustomDate: (rawDate) => {
-    const normalized = parseDateKey(rawDate);
-    if (!normalized) return;
-    set({ selectedDate: normalized, source: "custom" });
-  },
-
-  setUpcomingEvent: (rawDate, title) => {
-    const normalized = parseDateKey(rawDate);
-    if (!normalized) return;
-    const { source } = get();
-    set({
-      eventDate: normalized,
-      eventTitle: title,
-      ...(source === "today"
-        ? { selectedDate: normalized, source: "event" as const }
-        : {}),
-    });
-  },
-
-  useEventDate: () => {
-    const { eventDate } = get();
-    if (!eventDate) return;
-    set({ selectedDate: eventDate, source: "event" });
-  },
-
-  useTodayDate: () => {
-    set({ selectedDate: getTodayDateKey(), source: "today" });
-  },
+export const useSkyStore = create<SkyState>((set) => ({
+  tonight: null,
+  featuredDate: null,
+  showFeatured: false,
+  refreshTonight: () => set({ tonight: getThaneDate() }),
+  setFeaturedDate: (featuredDate) => set((state) => ({
+    featuredDate,
+    showFeatured: Boolean(featuredDate && state.showFeatured),
+  })),
+  selectFeatured: (showFeatured) => set({ showFeatured }),
 }));

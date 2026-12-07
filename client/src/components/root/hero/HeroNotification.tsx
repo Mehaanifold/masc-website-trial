@@ -2,7 +2,6 @@
 
 import { fetchHeroNotificationItem, HeroNotificationItem } from "@/lib/heroNotification";
 import { useThemeStore } from "@/store/theme";
-import { useSkyStore } from "@/store/sky";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -16,12 +15,7 @@ const HeroNotification = () => {
     let active = true;
     const loadNotification = async () => {
       const nextItem = await fetchHeroNotificationItem();
-      if (active) {
-        setItem(nextItem);
-        if (nextItem?.kind === "event") {
-          useSkyStore.getState().setUpcomingEvent(nextItem.subtitle, nextItem.title);
-        }
-      }
+      if (active) setItem(nextItem);
     };
 
     loadNotification();

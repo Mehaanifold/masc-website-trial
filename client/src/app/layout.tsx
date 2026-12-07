@@ -10,7 +10,7 @@ import ThemeProvider from "@/components/ThemeProvider";
 import { Toaster } from "react-hot-toast";
 import { ReactNode } from "react";
 
-export const globalFont = Orbitron({
+const globalFont = Orbitron({
   subsets: ["latin"],
   variable: "--font-orbitron",
   display: "swap",
