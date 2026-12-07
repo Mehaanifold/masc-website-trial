@@ -1,38 +1,41 @@
 "use client";
 
+import { useState } from "react";
 import HeroMainContent from "./hero/HeroMainContent";
 import HeroToast from "./hero/HeroToast";
 import HeroNotification from "./hero/HeroNotification";
-import { CosmicStarfield } from "./hero/CosmicStarfield";
+import { TelescopeBeam } from "./hero/TelescopeBeam";
 import { ForestHorizon } from "./hero/ForestHorizon";
-import { ChemistryHorizon } from "./hero/ChemistryHorizon";
+import { ParticleLife } from "./hero/ParticleLife";
 import { DarkSkyControls } from "./hero/DarkSkyControls";
+import { DEFAULT_SKY_VIEW, ThaneSkyPanorama } from "./hero/ThaneSkyPanorama";
 import { useThemeStore } from "@/store/theme";
 
 const HeroSection = () => {
   const { theme } = useThemeStore();
   const isLight = theme === "light";
-
+  const [skyView, setSkyView] = useState(DEFAULT_SKY_VIEW);
   return (
-    <section className="relative flex min-h-[100dvh] w-screen flex-col justify-between items-center overflow-x-clip md:overflow-hidden bg-transparent pt-20 md:pt-24 pb-6 md:pb-10 px-4 md:px-10 gap-4 md:gap-4">
-      {/* Interactive Cosmos Starfield Canvas (Dark Mode) / Optical Spectrometer Canvas (Light Mode) */}
-      <CosmicStarfield className="absolute inset-0 z-0 pointer-events-none" />
+    <>
+      <section className="relative flex min-h-[100dvh] w-screen flex-col items-center overflow-x-clip bg-transparent px-4 pb-6 pt-20 md:overflow-hidden md:px-10 md:pb-10 md:pt-24">
+        {isLight ? <ParticleLife /> : (
+          <>
+            <ThaneSkyPanorama view={skyView} setView={setSkyView} />
+            <TelescopeBeam />
+            <ForestHorizon className="bottom-0" />
+          </>
+        )}
 
-      {/* Horizon Silhouette: Chemistry Lab Glassware (Light Mode) / Pine Forest (Dark Mode) */}
-      {isLight ? <ChemistryHorizon className="bottom-0" /> : <ForestHorizon className="bottom-0" />}
-
-      {/* Main Centerpiece: MASC Telescope & Title */}
-      <div className="relative z-20 flex-1 flex flex-col items-center justify-center w-full my-auto py-2 md:py-6">
-        <HeroMainContent />
-      </div>
-
-      {/* Bottom Row: HeroToast, Dark Mode Sky Selector & Upcoming Event Notification */}
-      <div className="relative z-20 w-full flex flex-col md:flex-row justify-between items-stretch md:items-end gap-3 md:gap-4 mt-auto pointer-events-auto">
+        <div className="pointer-events-none relative z-20 my-auto flex w-full flex-1 flex-col items-center justify-center py-2 md:py-6 [&_a]:pointer-events-auto [&_button]:pointer-events-auto [&_#masc-telescope-clickable]:pointer-events-auto">
+          <HeroMainContent />
+          {!isLight && <DarkSkyControls view={skyView} resetView={() => setSkyView(DEFAULT_SKY_VIEW)} />}
+        </div>
+      </section>
+      <div className="relative z-20 flex w-full flex-col items-stretch justify-between gap-3 px-4 py-6 md:flex-row md:items-end md:gap-4 md:px-10">
         <HeroToast />
-        {!isLight && <DarkSkyControls />}
         <HeroNotification />
       </div>
-    </section>
+    </>
   );
 };
 

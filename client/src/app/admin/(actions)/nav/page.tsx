@@ -1,9 +1,10 @@
 "use client";
 
 import { motion } from "motion/react";
-import { Users, PenLine, CalendarDays, Image, QrCode } from "lucide-react";
+import { Users, PenLine, CalendarDays, Image, QrCode, Telescope } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useUserStore } from "@/store/user";
 
 const navigation = [
   {
@@ -25,6 +26,11 @@ const navigation = [
     label: "Manage Events",
     href: "/admin/events",
     icon: CalendarDays,
+  },
+  {
+    label: "Featured Night Sky",
+    href: "/admin/hero-sky",
+    icon: Telescope,
   },
   {
     label: "convert image → URL",
@@ -56,6 +62,7 @@ const itemVariants = {
 
 const AdminNavigation = () => {
   const pathname = usePathname();
+  const isAdmin = useUserStore((state) => state.user?.role === "ADMIN");
 
   return (
     <section className="min-h-screen flex items-center justify-center px-6">
@@ -74,7 +81,7 @@ const AdminNavigation = () => {
         </div>
 
         <nav className="flex flex-col">
-          {navigation.map((item, index) => {
+          {navigation.filter((item) => isAdmin || item.href !== "/admin/hero-sky").map((item, index) => {
             const Icon = item.icon;
 
             const active = pathname === item.href || pathname.startsWith(`${item.href}/`);

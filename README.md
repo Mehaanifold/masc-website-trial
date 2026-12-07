@@ -72,7 +72,8 @@ A full-stack club platform for **MASC** at APSIT, handling blogs, events, team r
 | `/admin/team` | Manage team roster |
 | `/admin/img-to-url` | Upload image → get public URL |
 | `/admin/url-to-qr` | Generate QR code from URL |
-| `/admin/nav` | Navbar notification manager |
+| `/admin/nav` | Admin navigation |
+| `/admin/hero-sky` | Set or remove the featured night-sky date (admin only) |
 | `/admin/update-student-details` | Update student role/info |
 
 ### Server API (`server/src/`)
@@ -102,6 +103,8 @@ A full-stack club platform for **MASC** at APSIT, handling blogs, events, team r
 
 **Misc** — `GET /stats`, `POST /image-to-url`, `GET /teams`, `PUT /teams`
 
+**Hero sky** — `GET /hero-sky` returns the featured date, and `PUT /hero-sky` lets admins set or clear it.
+
 ---
 
 ## User Roles
@@ -119,9 +122,9 @@ Years: `FE`, `SE`, `TE`, `BE`
 
 ## Key Features
 
-- **Animated hero** — Interactive telescope SVG pivots smoothly across `[-198°, +18°]` to track pointer/touch input, run an idle sky scan, and spotlight hovered navbar links. Paired with `ForestHorizon` in Dark Mode and `ChemistryHorizon` (lab glassware silhouettes + animated `pH 8.2` phenolphthalein burette titration) in Light Mode. Letters `M A S C` use a self-hosted Times New Roman web font (`times.ttf`) for consistent rendering across devices.
-- **Dark Mode — Date-Synced Observatory (`CosmicStarfield`, `skyCatalog.ts`, `DarkSkyControls`)** — Real J2000 star catalog (13 seasonal constellations) projected in `1:1` conformal shapes for APSIT (`19.27° N, 72.97° E` at `21:00 IST`) with anti-clustering sky curation. Automatically aligns to the next upcoming event date (or tonight / any custom date or season preset via the `SKY` observatory selector), smoothly rotates stars along celestial tracks, reveals `NAME · ALT°` callouts under the telescope beam, and locks onto a seasonal **Messier (`M`) eyepiece reticle** (`M42`, `M51`, `M13`, `M31`) at `-142°`.
-- **Light Mode — Optical Chemistry Spectrometer (`CosmicStarfield`, `MascTelescopeLogo`)** — Warm lab-paper palette (`#f6f4ed` / `#172538` / `#C62828`) where the telescope acts as a live optical spectrometer tuning across `205–680 nm` and locking onto `λ 254 nm · π→π*` (`C₆H₆ · Hückel 4n+2 = 6`) at `-142°`. Sweeping across drifting skeletal molecules & orbitals (`Caffeine`, `Aspirin`, Cram `CH₄`, `H₂O`, `CO₂`, `2p` orbital, `Benzene`) highlights their real UV/IR spectral signatures; clicking the telescope cycles atomic flame-emission pulses (`Li I · 670.8 nm`, `Cu I · 510.6 nm`, `Na D₂ · 589.0 nm`, `K I · 404.4 nm`) alongside `A = εbc`, `Ĥψ = Eψ`, and `S = k_B ln Ω` watermarks.
+- **Animated hero** — Interactive telescope SVG pivots smoothly across `[-198°, +18°]` to track pointer/touch input, run an idle sky scan, and spotlight hovered navbar links. The dark-mode telescope casts a beam over the sky chart. Letters `M A S C` use a self-hosted Times New Roman web font (`times.ttf`) for consistent rendering across devices.
+- **Dark Mode — Thane Night Sky** — A 360° panorama of the sky over Thane (19.2183° N, 72.9781° E) at 21:00 IST. Visitors can pan through 360° of azimuth and from the horizon to the zenith by dragging, swiping, or using the arrow keys, and switch between Tonight and the date configured in **Admin Navigation → Featured Night Sky**. The chart includes bright stars at their catalog positions, the Moon and naked-eye planets when above the horizon, and four Messier objects. Major constellations are connected at their catalogued star positions. Star positions, magnitudes, B−V color indices, and proper motions are from the [NASA HEASARC Bright Star Catalog](https://heasarc.gsfc.nasa.gov/W3Browse/star-catalog/bsc5p.html). [Astronomy Engine](https://github.com/cosinekitty/astronomy/tree/master/source/js) handles observer coordinates and solar-system positions. Deep-sky coordinates are from the [SEDS Messier catalog](https://messier.lamost.org/seds/seds.org/messier/en/data.html).
+- **Light Mode — Particle Life** — Four particle colors chase, repel, and curl around their neighbors behind the MASC wordmark. The telescope beam highlights and pulls nearby particles toward its center. Click or tap the background to scatter particles. The browser runs the simulation on a 2D canvas and shows a still frame for reduced motion.
 - **Blog of the Month** — Gold-accented featured blog card with dedicated design tokens.
 - **Rich-text blog authoring** — Admins and organizers can add KaTeX formulas or import a `.docx` (up to 10 MB) into the editor for review before publishing. The importer keeps common text formatting, links, images, and basic tables; merged cells are flattened. The form reports missing required fields before publishing.
 - **Blog image storage** — Embedded DOCX images are uploaded to Supabase Storage during import; the original DOCX is not saved. Uploaded images are not automatically removed if an import is cancelled or a blog is deleted, so unused objects may need manual cleanup.
@@ -157,7 +160,7 @@ Runs on `http://localhost:3000`.
 
 **Environment variables** (`client/.env.local`):
 ```env
-NEXT_PUBLIC_API_URL=http://localhost:8080
+NEXT_PUBLIC_BACKENDURL=http://localhost:8080
 NEXT_PUBLIC_CLIENT_URL=http://localhost:3000
 ```
 
