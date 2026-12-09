@@ -427,27 +427,17 @@ ol {
 }
 
 .masc-blog-editor .ql-editor ul,
-.masc-blog-content .ql-editor ul {
-  list-style: disc !important;
-  padding-left: 1.5rem !important;
-  margin-bottom: 1em;
-}
-
+.masc-blog-content .ql-editor ul,
 .masc-blog-editor .ql-editor ol,
 .masc-blog-content .ql-editor ol {
-  list-style: decimal !important;
+  list-style: none !important;
   padding-left: 1.5rem !important;
   margin-bottom: 1em;
 }
 
-.masc-blog-editor .ql-editor li[data-list="bullet"],
-.masc-blog-content .ql-editor li[data-list="bullet"] {
-  list-style-type: disc !important;
-}
-
-.masc-blog-editor .ql-editor li[data-list="ordered"],
-.masc-blog-content .ql-editor li[data-list="ordered"] {
-  list-style-type: decimal !important;
+.masc-blog-editor .ql-editor li,
+.masc-blog-content .ql-editor li {
+  list-style-type: none !important;
 }
 
 .masc-blog-editor .ql-editor blockquote,
