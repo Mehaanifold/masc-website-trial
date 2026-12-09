@@ -353,8 +353,8 @@ ol {
 }
 
 /* Normalize pasted inline styles from external websites so theme colors always work */
-.masc-blog-editor .ql-editor *:not(a):not(pre):not(code),
-.masc-blog-content .ql-editor *:not(a):not(pre):not(code) {
+.masc-blog-editor .ql-editor *:not(a):not(pre):not(code):not(.ql-formula):not(.ql-formula *),
+.masc-blog-content .ql-editor *:not(a):not(pre):not(code):not(.ql-formula):not(.ql-formula *) {
   color: inherit !important;
   background-color: transparent !important;
   font-family: inherit !important;

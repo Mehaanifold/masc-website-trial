@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import "./registerKatex";
+import { ensureKatexRegistered } from "./registerKatex";
 import ReactQuill from "react-quill-new";
 import "react-quill-new/dist/quill.snow.css";
 import "katex/dist/katex.min.css";
+
+ensureKatexRegistered();
 
 type BlogEditorProps = {
   value: string;
