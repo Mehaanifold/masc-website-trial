@@ -18,6 +18,35 @@ export const upload = multer({
 
 const getBucketName = () => (process.env.SUPABASE_BUCKET_NAME || "").trim() || "masc";
 
+const sanitizeSegment = (value: string) =>
+  value
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-zA-Z0-9_-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+const sanitizeFolderPath = (rawPath: unknown) => {
+  if (typeof rawPath !== "string") return "misc";
+  const segments = rawPath
+    .split("/")
+    .map((segment) => sanitizeSegment(segment))
+    .filter(Boolean);
+  return segments.length > 0 ? segments.join("/") : "misc";
+};
+
+const sanitizeFileName = (originalName: string) => {
+  const trimmed = originalName.trim();
+  const lastDot = trimmed.lastIndexOf(".");
+  const hasExt = lastDot > 0 && lastDot < trimmed.length - 1;
+  const rawBase = hasExt ? trimmed.slice(0, lastDot) : trimmed;
+  const rawExt = hasExt ? trimmed.slice(lastDot + 1) : "";
+
+  const safeBase = sanitizeSegment(rawBase) || "image";
+  const safeExt = rawExt.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+  return safeExt ? `${safeBase}.${safeExt}` : safeBase;
+};
+
 const uploadImage = async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { path } = req.body;
@@ -40,7 +69,9 @@ const uploadImage = async (req: AuthenticatedRequest, res: Response) => {
       });
     }
 
-    const fileName = `${path ? path : "misc"}/${crypto.randomUUID()}-${req.file.originalname}`;
+    const folderPath = sanitizeFolderPath(path);
+    const safeFileName = sanitizeFileName(req.file.originalname);
+    const fileName = `${folderPath}/${crypto.randomUUID()}-${safeFileName}`;
     const supabase = getSupabaseClient();
     const bucketName = getBucketName();
 
