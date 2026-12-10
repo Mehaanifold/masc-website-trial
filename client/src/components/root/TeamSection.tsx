@@ -4,8 +4,6 @@ import { useEffect, useState, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import axios from "axios";
 import axiosInstance from "@/services/axios";
-import { ParticleLife } from "@/components/root/hero/ParticleLife";
-import { getTeamColor } from "@/lib/teamColors";
 import { useThemeStore } from "@/store/theme";
 import { TEAM_DATA, TeamDataType, MemberDataType } from "@/lib/teamData";
 
@@ -20,15 +18,11 @@ const isValidTeamData = (data: unknown): data is Record<string, TeamDataType> =>
 
 const TeamSection = () => {
   const [activeTeam, setActiveTeam] = useState("Core");
-  const [hoveredTeam, setHoveredTeam] = useState<string | null>(null);
   const [tappedMemberId, setTappedMemberId] = useState<string | null>(null);
-  const [tappedTeam, setTappedTeam] = useState<string | null>(null);
-  const [fallbackAccent, setFallbackAccent] = useState<string | null>(null);
   const [teamData, setTeamData] = useState<Record<string, TeamDataType>>(TEAM_DATA);
   const { theme } = useThemeStore();
   const isLight = theme === "light";
   const tabsRef = useRef<HTMLDivElement>(null);
-  const sectionRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const fetchTeamJson = async () => {
@@ -58,21 +52,11 @@ const TeamSection = () => {
     fetchTeamJson();
   }, []);
 
-  useEffect(() => {
-    if (!sectionRef.current) return;
-    const accent = getComputedStyle(sectionRef.current).getPropertyValue("--accent").trim();
-    if (accent) setFallbackAccent(accent);
-  }, [activeTeam, theme]);
-
   const teamKeys = Object.keys(teamData);
   const currentTeam = teamData[activeTeam];
-  const highlightedTeam = hoveredTeam ?? tappedTeam;
-  const highlightedColor = highlightedTeam ? getTeamColor(highlightedTeam, fallbackAccent) : null;
 
   const handleSelectTeam = (name: string) => {
     setActiveTeam(name);
-    setHoveredTeam(null);
-    setTappedTeam(null);
     setTappedMemberId(null);
   };
 
@@ -80,11 +64,9 @@ const TeamSection = () => {
     teamData && teamKeys.length > 0 && (
       <section
         id="team"
-        ref={sectionRef}
         data-team={activeTeam.toLowerCase()}
         onClick={(e) => {
           if (!(e.target as HTMLElement).closest(".team-card")) {
-            setTappedTeam(null);
             setTappedMemberId(null);
           }
         }}
@@ -92,15 +74,6 @@ const TeamSection = () => {
           isLight ? "border-black/12 bg-transparent text-neutral-900" : "border-white/10 bg-transparent text-white"
         }`}
       >
-        {isLight && (
-          <ParticleLife
-            mode="team"
-            teams={teamKeys}
-            highlightedTeam={highlightedTeam}
-            highlightedColor={highlightedColor}
-          />
-        )}
-
         {/* Section Header */}
         <div className="pointer-events-none relative z-10 w-full max-w-6xl flex flex-col md:flex-row justify-between items-start md:items-end gap-3 mb-7">
           <h2
@@ -185,15 +158,11 @@ const TeamSection = () => {
                       member={member}
                       isLight={isLight}
                       isTapped={isTapped}
-                      onHoverStart={() => setHoveredTeam(activeTeam)}
-                      onHoverEnd={() => setHoveredTeam((prev) => (prev === activeTeam ? null : prev))}
                       onTapToggle={() => {
                         if (isTapped) {
                           setTappedMemberId(null);
-                          setTappedTeam(null);
                         } else {
                           setTappedMemberId(cardKey);
-                          setTappedTeam(activeTeam);
                         }
                       }}
                     />
@@ -214,25 +183,15 @@ const TeamMemberCard = ({
   member,
   isLight,
   isTapped,
-  onHoverStart,
-  onHoverEnd,
   onTapToggle,
 }: {
   member: MemberDataType;
   isLight: boolean;
   isTapped: boolean;
-  onHoverStart: () => void;
-  onHoverEnd: () => void;
   onTapToggle: () => void;
 }) => {
   return (
     <div
-      onPointerEnter={(e) => {
-        if (e.pointerType !== "touch") onHoverStart();
-      }}
-      onPointerLeave={(e) => {
-        if (e.pointerType !== "touch") onHoverEnd();
-      }}
       onClick={(e) => {
         e.stopPropagation();
         onTapToggle();
