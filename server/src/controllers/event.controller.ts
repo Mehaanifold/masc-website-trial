@@ -15,6 +15,7 @@ import {
   getMarkedAttendanceDataSchema,
   hostEventSchema,
   registerStudentSchema,
+  searchEventStudentsQuerySchema,
   updateEventSchema,
 } from "./event.schema";
 
@@ -32,6 +33,7 @@ import type { ObjectId } from "mongoose";
 
 import ExcelJS from "exceljs";
 import { isAdmin, isOrganizor } from "../utils/roles";
+import { findRankedUsers } from "../utils/userSearch";
 import { Register } from "../models/registration.mode";
 import { Attendance } from "../models/attendance.model";
 
@@ -258,7 +260,7 @@ const markAttendanceForEvent = asyncHandler(async (req: AuthenticatedRequest, re
 
   const markedStudentList = await Attendance.find({ eventID: event._id }).populate({
     path: "studentID",
-    select: "name year divison department",
+    select: "name year division department moodleID",
   });
 
   // send response
@@ -280,11 +282,55 @@ const getMarkedAttendanceData = asyncHandler(async (req: AuthenticatedRequest, r
 
   const markedStudentList = await Attendance.find({ eventID }).populate({
     path: "studentID",
-    select: "name year divison department",
+    select: "name year division department moodleID",
   });
 
   // send response
   res.status(OK).json({ markedStudentList, message: "attendance marked successfully", success: true });
+});
+
+const searchStudentsForAttendance = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  const { eventID } = getMarkedAttendanceDataSchema.parse(req.params);
+  const { q } = searchEventStudentsQuerySchema.parse(req.query);
+
+  if (!req.user || !req.user.userID) throw new ApiError(UNAUTHORIZED, "unauthorized to perform this action");
+
+  const user = await User.findById(req.user.userID);
+  if (!user) throw new ApiError(NOT_FOUND, "invalid payload, failed to fetch user");
+  if (!isOrganizor(user.role)) throw new ApiError(UNAUTHORIZED, "unauthorized to perform this action");
+
+  const eventData = await Event.findById(eventID).select("registerdStudentsID");
+  if (!eventData) throw new ApiError(NOT_FOUND, "event not found");
+
+  if (!eventData.registerdStudentsID?.length) {
+    res.status(OK).json({ students: [], message: "students fetched successfully", success: true });
+    return;
+  }
+
+  const matches = await findRankedUsers(
+    q,
+    { _id: { $in: eventData.registerdStudentsID } },
+    "_id name moodleID department year division",
+  );
+
+  const markedRecords = await Attendance.find({
+    eventID: eventData._id,
+    studentID: { $in: matches.map((student) => student._id) },
+  }).select("studentID");
+
+  const markedIds = new Set(markedRecords.map((record) => record.studentID.toString()));
+
+  const students = matches.map((student) => ({
+    _id: student._id,
+    name: student.name,
+    moodleID: student.moodleID,
+    department: student.department,
+    year: student.year,
+    division: student.division,
+    isMarked: markedIds.has(student._id.toString()),
+  }));
+
+  res.status(OK).json({ students, message: "students fetched successfully", success: true });
 });
 
 // organizors can get the list of registerd student
@@ -507,6 +553,7 @@ export {
   getRegisteredStudents,
   getAttendedStudents,
   getMarkedAttendanceData,
+  searchStudentsForAttendance,
 
   // user controllers
   getAllEvents,

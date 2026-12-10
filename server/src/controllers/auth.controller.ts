@@ -16,6 +16,7 @@ import { BAD_REQUEST, CONFLICT, NOT_FOUND, OK, UNAUTHORIZED } from "../constants
 import type { AuthenticatedRequest } from "../middlewares/auth.middleware";
 import { hashPassword } from "../utils/bcrypt";
 import { isAdmin } from "../utils/roles";
+import { findRankedUsers } from "../utils/userSearch";
 
 const getAuthCookieOptions = () => {
   const isProd = process.env.STATUS !== "DEV";
@@ -138,29 +139,7 @@ const searchUsers = asyncHandler(async (req: AuthenticatedRequest, res: Response
   if (!adminUser) throw new ApiError(BAD_REQUEST, "invalid usedID provided");
   if (!isAdmin(adminUser.role)) throw new ApiError(UNAUTHORIZED, "unauthorized to perform this action");
 
-  const escapedQuery = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const containsRegex = new RegExp(escapedQuery, "i");
-  const lowerQ = q.toLowerCase();
-
-  const candidates = await User.find({
-    $or: [{ name: containsRegex }, { moodleID: containsRegex }],
-  })
-    .select("-password")
-    .sort({ name: 1 })
-    .limit(30);
-
-  // Rank prefix ("starting with") matches first, then word-start matches, then substring matches
-  const scoreMatch = (u: { name: string; moodleID: string }) => {
-    const nameLower = (u.name || "").toLowerCase();
-    const idLower = (u.moodleID || "").toLowerCase();
-    if (nameLower.startsWith(lowerQ) || idLower.startsWith(lowerQ)) return 0;
-    if (nameLower.split(/\s+/).some((part) => part.startsWith(lowerQ))) return 1;
-    return 2;
-  };
-
-  const users = [...candidates]
-    .sort((a, b) => scoreMatch(a) - scoreMatch(b) || a.name.localeCompare(b.name))
-    .slice(0, 12);
+  const users = await findRankedUsers(q);
 
   res.status(OK).json({ message: "users fetched successfully", success: true, users });
 });

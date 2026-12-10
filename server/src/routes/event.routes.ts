@@ -17,6 +17,7 @@ import {
   getLatestEvent,
   getEventStats,
   getMarkedAttendanceData,
+  searchStudentsForAttendance,
 } from "../controllers/event.controller";
 
 // get all events
@@ -51,6 +52,9 @@ router.get("/:eventID/attended", checkAuth, getAttendedStudents);
 
 // organizors can get the list of attended students so far during marking attendance
 router.get("/:eventID/attendance-preview", checkAuth, getMarkedAttendanceData);
+
+// organizors can search registered students by name or moodleID for marking attendance
+router.get("/:eventID/attendance-search", checkAuth, searchStudentsForAttendance);
 
 // anyone can get the count of registered students and marked attendance
 router.get("/:slug/stat", getEventStats);

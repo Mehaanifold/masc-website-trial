@@ -67,6 +67,10 @@ const getMarkedAttendanceDataSchema = z.object({
   eventID: z.string(),
 });
 
+const searchEventStudentsQuerySchema = z.object({
+  q: z.string().trim().min(1, "Search query is required").max(100),
+});
+
 export {
   hostEventSchema,
   updateEventSchema,
@@ -74,4 +78,5 @@ export {
   addAttendedStudentSchema,
   getListSchema,
   getMarkedAttendanceDataSchema,
+  searchEventStudentsQuerySchema,
 };
