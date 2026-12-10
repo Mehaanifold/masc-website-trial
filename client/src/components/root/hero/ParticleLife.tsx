@@ -202,14 +202,6 @@ function advance(
 
         light = (1 - Math.min(1, absRatio)) * (0.25 + 0.75 * longitudinal);
 
-        // Gentle inward pull outside the centerline corridor + outward stream along the beam
-        const corridorPull = absRatio > 0.18
-          ? Math.sign(side) * (absRatio - 0.18) * 1.1 * longitudinal * motionRelease * step
-          : 0;
-        const opticalWind = (0.22 + 0.18 * (1 - absRatio)) * longitudinal * step;
-
-        particle.vx += gaze.dy * corridorPull + gaze.dx * opticalWind;
-        particle.vy -= gaze.dx * corridorPull - gaze.dy * opticalWind;
       }
     }
 
