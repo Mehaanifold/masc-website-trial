@@ -14,7 +14,8 @@ import { useUserStore } from "@/store/user";
 import { CiStar } from "react-icons/ci";
 import { FaStar } from "react-icons/fa";
 import { Share2 } from "lucide-react";
-import SocialShareModal from "@/components/blogs/SocialShareModal";
+
+const SocialShareModal = dynamic(() => import("@/components/blogs/SocialShareModal"), { ssr: false });
 
 const BlogReadOnly = dynamic(
   () => import("@/components/blogs/BlogReadOnly").then((module) => module.BlogReadOnly),
@@ -158,7 +159,7 @@ const BlogPage = () => {
       </section>
 
       {/* Social Media & Instagram Story Share Modal */}
-      {blog && (
+      {blog && isShareOpen && (
         <SocialShareModal
           blog={blog}
           isOpen={isShareOpen}

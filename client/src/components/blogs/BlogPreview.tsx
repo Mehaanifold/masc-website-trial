@@ -1,12 +1,14 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
 import * as motion from "motion/react-client";
 import { Blog } from "@/app/blogs/[slug]/page";
 import { Share2 } from "lucide-react";
-import SocialShareModal from "./SocialShareModal";
 import { useThemeStore } from "@/store/theme";
+
+const SocialShareModal = dynamic(() => import("./SocialShareModal"), { ssr: false });
 
 const containerVariants = {
   hidden: {},
@@ -138,11 +140,13 @@ const BlogPreview = ({ blogContent }: { blogContent: Blog }) => {
         </motion.div>
       </section>
 
-      <SocialShareModal
-        blog={blogContent}
-        isOpen={isShareOpen}
-        onClose={() => setIsShareOpen(false)}
-      />
+      {isShareOpen && (
+        <SocialShareModal
+          blog={blogContent}
+          isOpen={isShareOpen}
+          onClose={() => setIsShareOpen(false)}
+        />
+      )}
     </>
   );
 };

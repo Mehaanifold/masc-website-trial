@@ -1,11 +1,13 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import React, { useState } from "react";
 import Link from "next/link";
 import { Blog } from "@/app/blogs/[slug]/page";
 import { Share2 } from "lucide-react";
-import SocialShareModal from "./SocialShareModal";
 import { useThemeStore } from "@/store/theme";
+
+const SocialShareModal = dynamic(() => import("./SocialShareModal"), { ssr: false });
 
 interface FeaturedBlogCardProps {
   blog: Blog;
@@ -103,11 +105,13 @@ export const FeaturedBlogCard: React.FC<FeaturedBlogCardProps> = ({ blog }) => {
       </div>
 
       {/* Social Media & Instagram Story Share Modal */}
-      <SocialShareModal
-        blog={blog}
-        isOpen={isShareOpen}
-        onClose={() => setIsShareOpen(false)}
-      />
+      {isShareOpen && (
+        <SocialShareModal
+          blog={blog}
+          isOpen={isShareOpen}
+          onClose={() => setIsShareOpen(false)}
+        />
+      )}
     </>
   );
 };

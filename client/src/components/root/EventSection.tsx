@@ -76,6 +76,10 @@ const EventSection = () => {
                     onError={(e) => {
                       (e.currentTarget as HTMLImageElement).src = "/hero-cosmos.jpeg";
                     }}
+                    width={600}
+                    height={800}
+                    loading="lazy"
+                    decoding="async"
                     alt={`${event.title}`}
                     className="cursor-target h-full w-full object-cover transition-transform duration-300 hover:scale-105"
                   />

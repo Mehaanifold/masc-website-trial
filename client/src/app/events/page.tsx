@@ -45,6 +45,11 @@ const EventsPage = () => {
                   onError={(e) => {
                     (e.currentTarget as HTMLImageElement).src = "/hero-cosmos.jpeg";
                   }}
+                  width={600}
+                  height={800}
+                  loading={i < 4 ? undefined : "lazy"}
+                  fetchPriority={i < 4 ? "high" : undefined}
+                  decoding="async"
                   alt={`${event.title}`}
                   className="h-full w-full object-cover cursor-target transition-transform duration-300 group-hover:scale-105"
                 />

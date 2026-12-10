@@ -148,4 +148,7 @@ const eventsSchema = new Schema<EventsDocument>(
   },
 );
 
+eventsSchema.index({ isPublic: 1, createdAt: -1 });
+eventsSchema.index({ createdAt: -1 });
+
 export const Event = mongoose.model<EventsDocument>("Event", eventsSchema);

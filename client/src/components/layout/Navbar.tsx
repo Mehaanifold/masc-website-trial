@@ -130,6 +130,7 @@ const Navbar = () => {
   const [spotlightIdx, setSpotlightIdx] = useState(-1);
   const spotlightTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const idleRepeatTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const idleAttentionRef = useRef(false);
   const [idleMenuAttention, setIdleMenuAttention] = useState(false);
 
   // Telescope angle inside the drawer
@@ -171,16 +172,22 @@ const Navbar = () => {
     let idleTimer: ReturnType<typeof setTimeout> | null = null;
     let attentionTimer: ReturnType<typeof setTimeout> | null = null;
 
+    const updateIdleAttention = (next: boolean) => {
+      if (idleAttentionRef.current === next) return;
+      idleAttentionRef.current = next;
+      setIdleMenuAttention(next);
+    };
+
     const startIdleAttention = () => {
-      setIdleMenuAttention(true);
-      attentionTimer = setTimeout(() => setIdleMenuAttention(false), 2200);
+      updateIdleAttention(true);
+      attentionTimer = setTimeout(() => updateIdleAttention(false), 2200);
       idleTimer = setTimeout(startIdleAttention, 30000);
     };
 
     const resetIdleAttention = () => {
       if (idleTimer) clearTimeout(idleTimer);
       if (attentionTimer) clearTimeout(attentionTimer);
-      setIdleMenuAttention(false);
+      updateIdleAttention(false);
       idleTimer = setTimeout(startIdleAttention, 30000);
     };
 
@@ -818,6 +825,10 @@ const Navbar = () => {
                     <img
                       src={notificationItem.banner || "/hero-cosmos.jpeg"}
                       onError={(e) => { (e.currentTarget as HTMLImageElement).src = "/hero-cosmos.jpeg"; }}
+                      width={48}
+                      height={48}
+                      loading="lazy"
+                      decoding="async"
                       className="h-full w-full object-cover"
                       alt={notificationItem.title}
                     />

@@ -1,9 +1,8 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import type Lenis from "@studio-freight/lenis";
-import { Body, Illumination, MoonPhase } from "astronomy-engine";
 import { AnimatePresence, motion } from "motion/react";
 import { useUserStore } from "@/store/user";
 
@@ -130,11 +129,10 @@ const MOON_PHASE_NAMES = [
 ] as const;
 
 let cachedMoonInfo: string | null = null;
-const subscribeNoop = () => () => {};
 
-function getMoonSnapshot(): string | null {
-  if (typeof window === "undefined") return null;
+async function computeMoonInfo(): Promise<string> {
   if (cachedMoonInfo !== null) return cachedMoonInfo;
+  const { Body, Illumination, MoonPhase } = await import("astronomy-engine");
   const now = new Date();
   const phaseAngle = MoonPhase(now);
   const phaseName = MOON_PHASE_NAMES[Math.round(phaseAngle / 45) % 8];
@@ -158,7 +156,19 @@ const Footer = () => {
   const [factOffset, setFactOffset] = useState(0);
   const [quoteIndex, setQuoteIndex] = useState(0);
   const [showCoords, setShowCoords] = useState(false);
-  const moonSummary = useSyncExternalStore(subscribeNoop, getMoonSnapshot, () => null);
+  const [moonSummary, setMoonSummary] = useState<string | null>(cachedMoonInfo);
+
+  useEffect(() => {
+    let active = true;
+    computeMoonInfo()
+      .then((summary) => {
+        if (active) setMoonSummary(summary);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const factIndex = (dailyIndex + factOffset) % SCIENCE_FACTS.length;
   const fact = SCIENCE_FACTS[factIndex];
@@ -421,10 +431,10 @@ const Footer = () => {
             type="button"
             onClick={() => setShowCoords((prev) => !prev)}
             title="Toggle Thane coordinates / lunar telemetry"
-            className="cursor-target inline-flex items-center gap-2 text-[10px] font-mono uppercase tracking-widest text-neutral-400 hover:text-neutral-200 transition-colors"
+            className="cursor-target inline-flex items-center gap-2 min-w-[205px] min-h-[16px] text-left text-[10px] font-mono uppercase tracking-widest text-neutral-400 hover:text-neutral-200 transition-colors"
           >
-            <span className="size-1.5 rounded-full bg-[#E5383B]" />
-            <span>
+            <span className="size-1.5 shrink-0 rounded-full bg-[#E5383B]" />
+            <span className="whitespace-nowrap">
               {showCoords || !moonSummary
                 ? "19.22° N · 72.98° E · Thane"
                 : `☾ ${moonSummary}`}

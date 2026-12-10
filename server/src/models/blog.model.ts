@@ -66,4 +66,7 @@ blogSchema.virtual("likes").get(function () {
 blogSchema.set("toJSON", { virtuals: true });
 blogSchema.set("toObject", { virtuals: true });
 
+blogSchema.index({ blogOfMonth: 1, createdAt: -1 });
+blogSchema.index({ createdAt: -1 });
+
 export const Blog = mongoose.model<BlogDocument>("Blog", blogSchema);

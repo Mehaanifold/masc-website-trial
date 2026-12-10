@@ -49,6 +49,10 @@ const EventsDetails = ({ event }: { event: EventType }) => {
               onError={(e) => {
                 (e.currentTarget as HTMLImageElement).src = "/hero-cosmos.jpeg";
               }}
+              width={800}
+              height={1067}
+              fetchPriority="high"
+              decoding="async"
               alt={event.title}
               className="w-full h-full object-cover"
             />

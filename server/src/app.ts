@@ -1,10 +1,29 @@
 import express, { type Request, type Response } from "express";
 
+import compression from "compression";
 import morgan from "morgan";
 import cors from "cors";
 import cookieParser from "cookie-parser";
 
 const app = express();
+
+const isBinaryExportRoute = (req: Request) =>
+  /^\/events\/[^/]+\/(register|attended)$/.test(req.path) || /^\/feedbacks\/[^/]+$/.test(req.path);
+
+app.use(
+  compression({
+    filter: (req, res) => {
+      if (req.headers["x-no-compression"] || isBinaryExportRoute(req)) {
+        return false;
+      }
+      const contentType = String(res.getHeader("Content-Type") || "");
+      if (contentType.includes("spreadsheetml") || contentType.includes("octet-stream")) {
+        return false;
+      }
+      return compression.filter(req, res);
+    },
+  }),
+);
 
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({
@@ -102,8 +121,7 @@ import { getTeamJson, uploadTeamJson } from "./utils/teams.ts";
 app.get(
   "/stats",
   asyncHandler(async (req: Request, res: Response) => {
-    const eventCount = await Event.countDocuments();
-    const userCount = await User.countDocuments();
+    const [eventCount, userCount] = await Promise.all([Event.countDocuments(), User.countDocuments()]);
 
     res.status(200).json({ eventCount, userCount, message: "stats fetched successfully" });
   }),

@@ -253,9 +253,12 @@ const TeamMemberCard = ({
         onError={(e) => {
           (e.currentTarget as HTMLImageElement).src = "/MASC.jpeg";
         }}
+        width={390}
+        height={590}
         alt={member.name}
         className="absolute inset-0 h-full w-full object-cover select-none pointer-events-none"
         loading="lazy"
+        decoding="async"
       />
 
       {/* Gentle gradient underlay for text contrast */}

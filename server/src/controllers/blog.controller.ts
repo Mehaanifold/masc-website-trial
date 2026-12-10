@@ -16,8 +16,10 @@ export const getLatestBlog = asyncHandler(async (req: Request, res: Response) =>
 });
 
 export const getAllBlogs = asyncHandler(async (_: Request, res: Response) => {
-  const blogs = await Blog.find({ blogOfMonth: false }).sort({ createdAt: -1 });
-  const blogOfTheMonth = await Blog.find({ blogOfMonth: true }).sort({ createdAt: -1 });
+  const [blogs, blogOfTheMonth] = await Promise.all([
+    Blog.find({ blogOfMonth: false }).select("-content").sort({ createdAt: -1 }),
+    Blog.find({ blogOfMonth: true }).select("-content").sort({ createdAt: -1 }),
+  ]);
   res.status(200).json({
     blogs,
     blogOfTheMonth,
@@ -25,7 +27,7 @@ export const getAllBlogs = asyncHandler(async (_: Request, res: Response) => {
 });
 
 export const getAllBlogOfMonth = asyncHandler(async (_: Request, res: Response) => {
-  const blogs = await Blog.find({ blogOfMonth: true }).sort({ createdAt: -1 });
+  const blogs = await Blog.find({ blogOfMonth: true }).select("-content").sort({ createdAt: -1 });
 
   res.status(200).json({
     blogs,

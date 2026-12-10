@@ -17,9 +17,13 @@ import Link from "next/link";
 import download from "downloadjs";
 
 import { EventType } from "@/app/events/create/page";
+import { formatEventTimeRange, parseEventTimeRange } from "@/lib/eventTime";
 
 const UpdateEventDetails = ({ event }: { event: EventType }) => {
+  const initialTimes = parseEventTimeRange(event.time);
   const [editState, setEditState] = useState<EventType>({ ...event });
+  const [startTime, setStartTime] = useState(initialTimes.start);
+  const [endTime, setEndTime] = useState(initialTimes.end);
   const [eventStat, setEventStat] = useState<{ registerdStudentsID: number; attendedStudentsID: number }>({
     registerdStudentsID: 0,
     attendedStudentsID: 0,
@@ -120,6 +124,15 @@ const UpdateEventDetails = ({ event }: { event: EventType }) => {
   };
 
   const updateEvents = async () => {
+    if (!editState.date) {
+      toasty("Please select an event date");
+      return;
+    }
+    if (!startTime || !endTime || endTime <= startTime) {
+      toasty("Please select valid start and end times (end must be after start)");
+      return;
+    }
+
     setDisable(true);
     try {
       // submit the data
@@ -127,6 +140,7 @@ const UpdateEventDetails = ({ event }: { event: EventType }) => {
         `/events/${event._id}`,
         {
           ...editState,
+          time: formatEventTimeRange(startTime, endTime),
           tags: commaInputs.tags.split(","),
           speakers: commaInputs.speakers.split(","),
         },
@@ -139,14 +153,14 @@ const UpdateEventDetails = ({ event }: { event: EventType }) => {
 
       router.push(`/events/${data.event.slug}`);
     } catch (error: any) {
-      toasty(error.response.data.message);
-
-      if (error.response.data.errors.length > 0) {
-        return error.response.data.errors.map((err: { path: string; message: string }) =>
+      const apiErrors = error?.response?.data?.errors;
+      if (Array.isArray(apiErrors) && apiErrors.length > 0) {
+        return apiErrors.map((err: { path: string; message: string }) =>
           toasty(`${err.path}, ${err.message}`),
         );
       }
 
+      toasty(error?.response?.data?.message || "failed to update event");
       return;
     } finally {
       setDisable(false);
@@ -288,22 +302,42 @@ const UpdateEventDetails = ({ event }: { event: EventType }) => {
           <div className="flex-1 min-w-[150px]">
             <label className={labelClass}>Date</label>
             <input
+              type="date"
               className={inputClass}
-              placeholder="Date"
+              placeholder="YYYY-MM-DD"
               name="date"
               value={editState.date}
               onChange={(e) => setEditState((p) => ({ ...p, date: e.target.value }))}
             />
           </div>
 
-          <div className="w-40">
-            <label className={labelClass}>Time</label>
+          <div className="w-36">
+            <label className={labelClass}>Start Time</label>
             <input
+              type="time"
               className={inputClass}
-              placeholder="Time"
-              name="time"
-              value={editState.time}
-              onChange={(e) => setEditState((p) => ({ ...p, time: e.target.value }))}
+              name="startTime"
+              value={startTime}
+              onChange={(e) => {
+                const nextStart = e.target.value;
+                setStartTime(nextStart);
+                setEditState((p) => ({ ...p, time: formatEventTimeRange(nextStart, endTime) }));
+              }}
+            />
+          </div>
+
+          <div className="w-36">
+            <label className={labelClass}>End Time</label>
+            <input
+              type="time"
+              className={inputClass}
+              name="endTime"
+              value={endTime}
+              onChange={(e) => {
+                const nextEnd = e.target.value;
+                setEndTime(nextEnd);
+                setEditState((p) => ({ ...p, time: formatEventTimeRange(startTime, nextEnd) }));
+              }}
             />
           </div>
 

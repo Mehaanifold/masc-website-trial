@@ -10,6 +10,8 @@ import { NOT_FOUND, UNAUTHORIZED } from "../constants/status-codes";
 const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!);
 
 const bucketName = process.env.SUPABASE_BUCKET_NAME!;
+const TEAMS_CACHE_TTL_MS = 5 * 60 * 1000;
+let teamsCache: { data: unknown; expiresAt: number } | null = null;
 
 const uploadTeamJson = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
   if (!req.user?.userID) {
@@ -77,6 +79,7 @@ const uploadTeamJson = asyncHandler(async (req: AuthenticatedRequest, res: Respo
   }
 
   const { data } = supabase.storage.from(bucketName).getPublicUrl(fileName);
+  teamsCache = null;
 
   return res.status(200).json({
     message: "Team JSON updated successfully",
@@ -85,6 +88,10 @@ const uploadTeamJson = asyncHandler(async (req: AuthenticatedRequest, res: Respo
 });
 
 const getTeamJson = asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
+  if (teamsCache && Date.now() < teamsCache.expiresAt) {
+    return res.status(200).json(teamsCache.data);
+  }
+
   const fileName = "team/team.json";
 
   const { data, error } = await supabase.storage.from(bucketName).download(fileName);
@@ -96,6 +103,7 @@ const getTeamJson = asyncHandler(async (req: AuthenticatedRequest, res: Response
   }
 
   const teamData = JSON.parse(await data.text());
+  teamsCache = { data: teamData, expiresAt: Date.now() + TEAMS_CACHE_TTL_MS };
 
   return res.status(200).json(teamData);
 });

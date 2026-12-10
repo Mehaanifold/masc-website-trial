@@ -13,6 +13,7 @@ import { useUserStore } from "@/store/user";
 import NotFound from "@/app/not-found";
 import { TrashIcon } from "lucide-react";
 import { useLoadingStore } from "@/store/loading";
+import { formatEventTimeRange } from "@/lib/eventTime";
 
 export type EventType = {
   _id: string;
@@ -74,6 +75,8 @@ export const initialEventState: EventType = {
 
 const CreateEvent = () => {
   const [editState, setEditState] = useState<EventType>(initialEventState);
+  const [startTime, setStartTime] = useState("");
+  const [endTime, setEndTime] = useState("");
 
   const [isAdmin, setAdmin] = useState(false);
 
@@ -127,6 +130,15 @@ const CreateEvent = () => {
   };
 
   const hostEvent = async () => {
+    if (!editState.date) {
+      toasty("Please select an event date");
+      return;
+    }
+    if (!startTime || !endTime || endTime <= startTime) {
+      toasty("Please select valid start and end times (end must be after start)");
+      return;
+    }
+
     setLoading(true);
     try {
       // submit the data
@@ -134,6 +146,7 @@ const CreateEvent = () => {
         `/events`,
         {
           ...editState,
+          time: formatEventTimeRange(startTime, endTime),
           tags: commaInputs.tags.split(","),
           speakers: commaInputs.speakers.split(","),
         },
@@ -146,13 +159,14 @@ const CreateEvent = () => {
 
       router.push(`/events/${data.event.slug}`);
     } catch (error: any) {
-      if (error.response.data.errors.length > 0) {
-        return error.response.data.errors.map((err: { path: string; message: string }) =>
+      const apiErrors = error?.response?.data?.errors;
+      if (Array.isArray(apiErrors) && apiErrors.length > 0) {
+        return apiErrors.map((err: { path: string; message: string }) =>
           toasty(`${err.path}, ${err.message}`),
         );
       }
 
-      toasty("failed to create event");
+      toasty(error?.response?.data?.message || "failed to create event");
       return;
     } finally {
       setLoading(false);
@@ -231,21 +245,45 @@ const CreateEvent = () => {
         </motion.div>
 
         {/* Meta */}
-        <div className="flex flex-wrap gap-8">
-          <input
-            className="flex-1 min-w-[150px] border-0 border-b border-black/30 dark:border-white/20 bg-transparent outline-none focus:border-[var(--accent)] transition-colors cursor-target placeholder:text-neutral-400 dark:placeholder:text-neutral-600"
-            placeholder="Date"
-            name="date"
-            value={editState.date}
-            onChange={(e) => setEditState({ ...editState, date: e.target.value })}
-          />
-          <input
-            className="w-40 border-0 border-b border-black/30 dark:border-white/20 bg-transparent outline-none focus:border-[var(--accent)] transition-colors cursor-target placeholder:text-neutral-400 dark:placeholder:text-neutral-600"
-            placeholder="Time"
-            name="time"
-            value={editState.time}
-            onChange={(e) => setEditState({ ...editState, time: e.target.value })}
-          />
+        <div className="flex flex-wrap gap-8 items-end">
+          <label className="flex-1 min-w-[150px] flex flex-col gap-1">
+            <span className="uppercase text-[10px] tracking-widest opacity-60 font-display">Date</span>
+            <input
+              type="date"
+              className="w-full border-0 border-b border-black/30 dark:border-white/20 bg-transparent outline-none focus:border-[var(--accent)] transition-colors cursor-target placeholder:text-neutral-400 dark:placeholder:text-neutral-600"
+              name="date"
+              value={editState.date}
+              onChange={(e) => setEditState({ ...editState, date: e.target.value })}
+            />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="uppercase text-[10px] tracking-widest opacity-60 font-display">Start Time</span>
+            <input
+              type="time"
+              className="w-36 border-0 border-b border-black/30 dark:border-white/20 bg-transparent outline-none focus:border-[var(--accent)] transition-colors cursor-target"
+              name="startTime"
+              value={startTime}
+              onChange={(e) => {
+                const nextStart = e.target.value;
+                setStartTime(nextStart);
+                setEditState((prev) => ({ ...prev, time: formatEventTimeRange(nextStart, endTime) }));
+              }}
+            />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="uppercase text-[10px] tracking-widest opacity-60 font-display">End Time</span>
+            <input
+              type="time"
+              className="w-36 border-0 border-b border-black/30 dark:border-white/20 bg-transparent outline-none focus:border-[var(--accent)] transition-colors cursor-target"
+              name="endTime"
+              value={endTime}
+              onChange={(e) => {
+                const nextEnd = e.target.value;
+                setEndTime(nextEnd);
+                setEditState((prev) => ({ ...prev, time: formatEventTimeRange(startTime, nextEnd) }));
+              }}
+            />
+          </label>
           <input
             className="flex-1 min-w-[180px] border-0 border-b border-black/30 dark:border-white/20 bg-transparent outline-none focus:border-[var(--accent)] transition-colors cursor-target placeholder:text-neutral-400 dark:placeholder:text-neutral-600"
             placeholder="Venue"

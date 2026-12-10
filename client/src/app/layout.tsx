@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Orbitron } from "next/font/google";
 import "./globals.css";
-import TargetCursor from "@/components/TargetCursor";
+import TargetCursorLoader from "@/components/TargetCursorLoader";
 import Navbar from "@/components/layout/Navbar";
 import LenisProvider from "@/components/root/LenisProvider";
 import Footer from "@/components/layout/Footer";
@@ -105,7 +105,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               duration: 4000,
             }}
           />
-          <TargetCursor />
+          <TargetCursorLoader />
           <AuthProvider>
             <ThemeProvider>
               <Navbar />

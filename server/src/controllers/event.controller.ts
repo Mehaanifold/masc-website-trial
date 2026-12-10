@@ -39,7 +39,7 @@ import { Attendance } from "../models/attendance.model";
 
 const getLatestEvent = asyncHandler(async (req: Request, res: Response) => {
   // pagination logic
-  const event = await Event.findOne().sort({ createdAt: -1 }).select("-attendedStudentsID -registerdStudentsID");
+  const event = await Event.findOne().sort({ createdAt: -1 }).select("-attendedStudentsID -registerdStudentsID").lean();
 
   if (!event) throw new ApiError(NOT_FOUND, "latest event not found");
 
@@ -49,8 +49,9 @@ const getLatestEvent = asyncHandler(async (req: Request, res: Response) => {
 // get all events
 const getAllEvents = asyncHandler(async (req: Request, res: Response) => {
   const events = await Event.find({ isPublic: true })
-    .select("-markedStudents -registeredStudents")
-    .sort({ createdAt: -1 });
+    .select("_id title slug banner date isPublic createdAt updatedAt")
+    .sort({ createdAt: -1 })
+    .lean();
 
   res.status(OK).json({ events, message: "events fetched successfully", success: true });
 });
@@ -60,7 +61,7 @@ const getEventBySlug = asyncHandler(async (req: Request, res: Response) => {
   const { slug } = req.params;
   if (!slug) throw new ApiError(BAD_REQUEST, "event slug not provided");
 
-  const event = await Event.findOne({ slug }).select("-attendedStudentsID -studentFeedbacks");
+  const event = await Event.findOne({ slug }).select("-attendedStudentsID -studentFeedbacks").lean();
   if (!event) throw new ApiError(NOT_FOUND, "invalid event id provided, failed to fetch event");
 
   // TODO - hide event for users but show for organizor so make this a private route
@@ -280,10 +281,12 @@ const getMarkedAttendanceData = asyncHandler(async (req: AuthenticatedRequest, r
 
   if (!isOrganizor(user.role)) throw new ApiError(UNAUTHORIZED, "unauthorized to perform this action");
 
-  const markedStudentList = await Attendance.find({ eventID }).populate({
-    path: "studentID",
-    select: "name year division department moodleID",
-  });
+  const markedStudentList = await Attendance.find({ eventID })
+    .populate({
+      path: "studentID",
+      select: "name year division department moodleID",
+    })
+    .lean();
 
   // send response
   res.status(OK).json({ markedStudentList, message: "attendance marked successfully", success: true });
@@ -295,11 +298,13 @@ const searchStudentsForAttendance = asyncHandler(async (req: AuthenticatedReques
 
   if (!req.user || !req.user.userID) throw new ApiError(UNAUTHORIZED, "unauthorized to perform this action");
 
-  const user = await User.findById(req.user.userID);
+  const [user, eventData] = await Promise.all([
+    User.findById(req.user.userID).select("role").lean(),
+    Event.findById(eventID).select("registerdStudentsID").lean(),
+  ]);
   if (!user) throw new ApiError(NOT_FOUND, "invalid payload, failed to fetch user");
   if (!isOrganizor(user.role)) throw new ApiError(UNAUTHORIZED, "unauthorized to perform this action");
 
-  const eventData = await Event.findById(eventID).select("registerdStudentsID");
   if (!eventData) throw new ApiError(NOT_FOUND, "event not found");
 
   if (!eventData.registerdStudentsID?.length) {

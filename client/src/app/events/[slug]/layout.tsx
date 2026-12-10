@@ -1,17 +1,12 @@
-import axiosInstance from "@/services/axios";
 import React, { ReactNode } from "react";
-import { EventType } from "../create/page";
 import { Metadata } from "next";
+import { getEventBySlug } from "@/lib/events";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
 
   try {
-    const { data } = await axiosInstance.get(`/events/${slug}`);
-
-    console.log(data);
-
-    const event: EventType = data.event;
+    const event = await getEventBySlug(slug);
 
     if (!event) {
       return {

@@ -86,4 +86,7 @@ userSchema.methods.comparePassword = async function (pass: string) {
   return await comparePassword(pass, this.password);
 };
 
+userSchema.index({ role: 1 });
+userSchema.index({ name: 1 });
+
 export const User = mongoose.model<UserDocument>("User", userSchema);

@@ -21,4 +21,6 @@ const attendanceSchema = new Schema<RegistereDocument>(
   { timestamps: true },
 );
 
+attendanceSchema.index({ eventID: 1, studentID: 1 });
+
 export const Register = mongoose.model<RegistereDocument>("Register", attendanceSchema);
