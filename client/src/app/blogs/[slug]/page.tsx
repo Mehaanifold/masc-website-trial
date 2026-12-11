@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Image from "next/image";
 import NotFound from "@/app/not-found";
 import axiosInstance from "@/services/axios";
 
@@ -142,6 +143,17 @@ const BlogPage = () => {
 
           <span>{blog.writtenBy}</span>
         </div>
+
+        {blog.bannerUrl && (
+          <Image
+            src={blog.bannerUrl}
+            alt={blog.title}
+            width={1200}
+            height={630}
+            unoptimized
+            className="mt-6 h-auto w-full rounded-sm"
+          />
+        )}
       </section>
 
       {/* Content */}

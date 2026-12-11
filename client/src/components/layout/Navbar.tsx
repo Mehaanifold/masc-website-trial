@@ -817,22 +817,20 @@ const Navbar = () => {
                       : "border-white/12 bg-black/50"
                   }`}
                 >
-                  <div className={`h-12 w-12 shrink-0 overflow-hidden rounded-sm ${
-                    notificationItem.kind === "blogOfMonth"
-                      ? isLight ? "border border-[var(--feature-line)]" : "border border-[var(--feature-line)]"
-                      : isLight ? "border border-black/15" : "border border-white/10"
-                  }`}>
-                    <img
-                      src={notificationItem.banner || "/hero-cosmos.jpeg"}
-                      onError={(e) => { (e.currentTarget as HTMLImageElement).src = "/hero-cosmos.jpeg"; }}
-                      width={48}
-                      height={48}
-                      loading="lazy"
-                      decoding="async"
-                      className="h-full w-full object-cover"
-                      alt={notificationItem.title}
-                    />
-                  </div>
+                  {notificationItem.kind === "event" && (
+                    <div className={`h-12 w-12 shrink-0 overflow-hidden rounded-sm ${isLight ? "border border-black/15" : "border border-white/10"}`}>
+                      <img
+                        src={notificationItem.banner || "/hero-cosmos.jpeg"}
+                        onError={(e) => { (e.currentTarget as HTMLImageElement).src = "/hero-cosmos.jpeg"; }}
+                        width={48}
+                        height={48}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full object-cover"
+                        alt={notificationItem.title}
+                      />
+                    </div>
+                  )}
                   <div className="flex flex-col justify-center overflow-hidden">
                     <span
                       className="text-[10px] uppercase tracking-widest font-display font-bold"

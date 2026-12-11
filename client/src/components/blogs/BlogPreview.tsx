@@ -111,25 +111,6 @@ const BlogPreview = ({ blogContent }: { blogContent: Blog }) => {
               </div>
             </motion.div>
 
-            {blogContent.bannerUrl && (
-              <Link
-                href={`/blogs/${blogContent.slug}`}
-                className={`mb-4 block overflow-hidden rounded-sm border ${
-                  isLight ? "border-black/10" : "border-white/10"
-                }`}
-              >
-                <img
-                  src={blogContent.bannerUrl}
-                  alt={blogContent.title}
-                  width={1200}
-                  height={525}
-                  loading="lazy"
-                  decoding="async"
-                  className="aspect-[16/7] max-h-[360px] w-full object-cover"
-                />
-              </Link>
-            )}
-
             <p
               className={`font-body text-wrap mb-3 text-xs md:text-sm leading-relaxed md:px-3 max-w-[65ch] ${
                 isLight ? "text-neutral-600" : "text-neutral-300"

@@ -3,12 +3,10 @@ import { EventType } from "@/app/events/create/page";
 import { Blog } from "@/app/blogs/[slug]/page";
 
 export type HeroNotificationItem = {
-  kind: "event" | "blogOfMonth";
   title: string;
   subtitle: string;
-  banner: string;
   href: string;
-};
+} & ({ kind: "event"; banner: string } | { kind: "blogOfMonth" });
 
 const getTodayDateKey = () => {
   const now = new Date();
@@ -69,7 +67,6 @@ export const fetchHeroNotificationItem = async (): Promise<HeroNotificationItem 
         kind: "blogOfMonth",
         title: featuredBlog.title,
         subtitle: featuredBlog.writtenBy ? `By ${featuredBlog.writtenBy}` : "Featured Read",
-        banner: featuredBlog.bannerUrl || "/hero-cosmos.jpeg",
         href: `/blogs/${featuredBlog.slug}`,
       };
     }

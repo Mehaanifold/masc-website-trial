@@ -46,13 +46,7 @@ const HeroNotification = () => {
     ? "bg-white/90 border border-black/15 hover:border-black/30 shadow-sm text-neutral-900"
     : "bg-[#020512]/85 border border-white/12 hover:border-white/30 shadow-[0_4px_20px_rgba(0,0,0,0.5)] text-white";
 
-  const thumbClasses = isGold
-    ? isLight
-      ? "bg-[#efe5c9] border border-[var(--feature-line)]"
-      : "bg-neutral-900 border border-[var(--feature-line)]"
-    : isLight
-    ? "bg-neutral-200 border border-black/10"
-    : "bg-neutral-900 border border-white/10";
+  const thumbClasses = isLight ? "bg-neutral-200 border border-black/10" : "bg-neutral-900 border border-white/10";
 
   return (
     <div
@@ -73,21 +67,22 @@ const HeroNotification = () => {
           : ""
       }`}
     >
-      {/* 9:16 Vertical Flyer / Poster Thumbnail */}
-      <div className={`h-full aspect-[9/16] shrink-0 overflow-hidden rounded-sm ${thumbClasses}`}>
-        <img
-          src={item.banner || "/hero-cosmos.jpeg"}
-          onError={(e) => {
-            (e.currentTarget as HTMLImageElement).src = "/hero-cosmos.jpeg";
-          }}
-          width={180}
-          height={320}
-          fetchPriority="high"
-          decoding="async"
-          className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
-          alt={item.title}
-        />
-      </div>
+      {item.kind === "event" && (
+        <div className={`h-full aspect-[9/16] shrink-0 overflow-hidden rounded-sm ${thumbClasses}`}>
+          <img
+            src={item.banner || "/hero-cosmos.jpeg"}
+            onError={(e) => {
+              (e.currentTarget as HTMLImageElement).src = "/hero-cosmos.jpeg";
+            }}
+            width={180}
+            height={320}
+            fetchPriority="high"
+            decoding="async"
+            className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
+            alt={item.title}
+          />
+        </div>
+      )}
 
       <div className="flex flex-col justify-between items-start overflow-hidden w-full h-full py-0.5 min-w-0">
         <div className="flex items-center gap-1.5 shrink-0">

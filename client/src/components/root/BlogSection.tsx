@@ -124,20 +124,6 @@ const BlogSection = () => {
                 {String(index + 1).padStart(2, "0")}
               </span>
 
-              {blog.bannerUrl && (
-                <img
-                  src={blog.bannerUrl}
-                  alt={blog.title}
-                  width={160}
-                  height={90}
-                  loading="lazy"
-                  decoding="async"
-                  className={`h-12 w-20 shrink-0 rounded-sm border object-cover md:h-16 md:w-28 ${
-                    isLight ? "border-black/10" : "border-white/10"
-                  }`}
-                />
-              )}
-
               {/* TITLE */}
               <h2
                 className={`cursor-target w-full leading-tight text-sm md:text-xl font-display select-none transition-colors ${isLight
